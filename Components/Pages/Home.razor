@@ -1,0 +1,146 @@
+@page "/"
+@page "/p/{Slug}"
+@inject Store Db
+<PageTitle>@(page?.Title ?? "Page not found") · Walter</PageTitle>
+@if(page is null){<h2>Page not found</h2><a href="/">Editor</a>return;}
+@if(Editing){
+<header><strong><b>W</b>Walter <small>CMS</small></strong><span>Page builder</span>
+<div class="push"></div><small>@status</small>
+<button @onclick="()=>preview=true">@Icon("eye") Preview</button>
+<button class="primary" @onclick="Save">@Icon("save") Save changes</button></header>
+<aside>
+<label>Website</label>
+<button @onclick='()=>logoOpen=true'>@Icon("shapes") Logo</button>
+<button @onclick='()=>Open("Navigation")'>@Icon("menu") Navigation</button>
+<hr/>
+<label>Pages <button title="New page" @onclick="NewPage">@Icon("plus")</button></label>
+@foreach(var p in site.Pages){
+<div class="line @(p==page?"active":"")">
+<button @onclick="()=>Select(p)">@Icon(p==site.Pages[0]?"house":"file") @p.Title</button>
+<button title="Page settings" @onclick="()=>Settings(p)">@Icon("ellipsis")</button></div>
+}
+<button class="add" @onclick="NewPage">@Icon("plus") New page</button>
+<hr/>
+<label>Page parts</label>
+<p>Drag onto the page or click to add.</p>
+<div class="tiles">
+@foreach(var (kind,icon) in Parts){
+<button draggable="true" @ondragstart="()=>Pick(Default(kind))" @ondragend="Clear" @onclick="()=>Pick(Default(kind))">@Icon(icon) @kind</button>
+}
+</div>
+</aside>
+}
+<main class="@(Editing?"editor":"")">
+@if(Editing){
+<section><h2>@(page.Title)</h2><button title="Page settings" @onclick="()=>Settings(page)">@Icon("pencil")</button>
+<div class="push"></div>
+<button title="Desktop" class="@(!mobile?"active":"")" @onclick="()=>mobile=false">@Icon("monitor")</button>
+<button title="Mobile" class="@(mobile?"active":"")" @onclick="()=>mobile=true">@Icon("smartphone")</button>
+<button @onclick="()=>Settings(page)">@Icon("columns-3") Layout</button></section>
+@if(picked!=null){<div class="hint">Choose where to place @picked.Kind <button @onclick="Clear">Cancel</button></div>}
+}
+@if(preview){<button class="exit" @onclick="()=>preview=false">Exit preview</button>}
+<div class="frame @(Editing && mobile?"mobile":"")">
+<nav style="color:@site.Ink;background:@site.Background;border-color:@site.Border">
+<strong class="brand">
+@if(site.Image!=""){<img src="@site.Image" alt="@site.LogoAlt"/>}@site.Logo
+@if(Editing){<button class="brand-edit" title="Manage logo" @onclick="()=>logoOpen=true">@Icon(HasLogo?"pencil":"plus") @if(!HasLogo){<span>Add logo</span>}</button>}
+</strong>
+@foreach(var l in site.Menu){
+<a class="@(l.Url==page.Path?"current":"")" href="@l.Url" @onclick:preventDefault="@(Slug==null && site.Pages.Any(p=>p.Path==l.Url))" @onclick="()=>Follow(l.Url)">@l.Title</a>
+}
+@if(Editing){<button title="Edit navigation" @onclick='()=>Open("Navigation")'>@Icon("pencil")</button>}
+</nav>
+@Column(0)
+<div class="columns c@(page.Layout)">
+@for(int i=1;i<=(page.Layout==2?3:2);i++){@Column(i)}
+</div>
+</div>
+</main>
+@if(logoOpen){
+<LogoEditor Site="site" Changed="Dirty" Closed="()=>logoOpen=false"/>
+}
+@if(modal!=""){
+<div class="veil"><article class="@(modal=="Table"?"wide":"")" role="dialog" aria-label="@modal">
+<section><h2>@modal</h2><div class="push"></div><button title="Close" @onclick="Close">@Icon("x")</button></section>
+@if(modal=="New page"||modal=="Page settings"){
+<label>Page name</label><input @bind="title"/>
+<label>Choose a layout</label>
+<div class="layouts">
+@for(int i=0;i<3;i++){var n=i;
+<button class="@(layout==n?"active":"")" @onclick="()=>layout=n"><div class="columns c@(n)"><i></i><i></i>@if(n==2){<i></i>}</div>@Layouts[n]</button>}
+</div>
+@if(modal=="Page settings" && site.Pages.Count>1){<button class="danger" @onclick='()=>Open("Delete page?")'>Delete page</button>}
+}else if(modal=="Delete page?"){
+<p>This removes @(page.Title) and its navigation links.</p>
+}else if(modal=="Navigation"){
+@foreach(var entry in links.ToArray()){
+var idx=links.IndexOf(entry);
+<div class="line"><button @onclick="()=>EditLink(idx)">@entry.Title @Icon("pencil")</button>
+<button disabled="@(idx==0)" @onclick="()=>Move(idx,-1)">@Icon("arrow-up")</button>
+<button disabled="@(idx==links.Count-1)" @onclick="()=>Move(idx,1)">@Icon("arrow-down")</button>
+<button title="Remove link" @onclick="()=>Remove(idx)">@Icon("trash-2")</button></div>
+}
+<label>@(index<0?"Add link":"Edit link")</label>
+<input placeholder="Link name" @bind="title"/>
+@Destination()
+<button @onclick="()=>{PutLink();}">@(index<0?"Add link":"Update link")</button>
+<label>Menu colors</label>
+@for(int i=0;i<3;i++){var n=i;<div class="line">@Colors[n]<input type="color" @bind="colors[n]"/>@colors[n]</div>}
+}else{
+@if(modal=="Table"){
+<label for="markdown">Markdown table</label>
+<p>Paste a GitHub table without code fences. Use :---, :---: or ---: to align columns.</p>
+<textarea id="markdown" spellcheck="false" wrap="off" @bind="title" @bind:event="oninput" @bind:after='()=>error=""'></textarea>
+<label>Live preview</label>
+@TableView(title)
+}else if(modal!="Divider"){
+<label>@(modal=="Image"?"Image description":"Text")</label>
+<textarea @bind="title"></textarea>
+}
+@if(modal=="Banner"){<label>Subtitle</label><input @bind="caption"/>}
+@if(modal=="Button"){@Destination()}
+@if(modal is "Banner" or "Image"){
+<label>Image URL or upload (PNG, JPEG, WebP up to 1 MB)</label>
+<input @bind="url"/><InputFile OnChange="Upload"/>
+@if(Picture(url)&&url!=""){<img class="sample" src="@url" alt="Preview"/>}
+
+}
+}
+@if(error!=""){<p class="danger">@error</p>}
+<footer><button @onclick="Close">Cancel</button><button class="primary" @onclick="Apply">@(modal=="New page"?"Create page":modal=="Delete page?"?"Delete":"Apply")</button></footer>
+</article></div>
+}
+@code{
+RenderFragment TableView(string text)=>@<div class="table-wrap">
+@if(TableMarkdown.Render(text) is string html){
+@((MarkupString)html)
+}else{<p>Include one header row and a matching separator row with dashes, followed by your data.</p>}
+</div>;
+RenderFragment Destination()=>@<div><input placeholder="https://… or /path" @bind="url"/>
+<select value="@url" @onchange='e=>url=e.Value?.ToString()??""'><option value="">Choose a page</option>
+@foreach(var p in site.Pages){<option value="@p.Path">@p.Title</option>}</select></div>;
+RenderFragment Icon(string name)=>@<svg aria-hidden="true"><use href="@($"/icons.svg#{name}")"/></svg>;
+RenderFragment Column(int col)=>@<div class="zone">
+@foreach(var item in page!.Rows[col]){
+<div class="part" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
+@if(Editing){<div class="tools" @onclick:stopPropagation>
+<button title="Move" @onclick="()=>Pick(item,col)">@Icon("grip-vertical")</button>
+<button title="Edit" @onclick="()=>Edit(item,col)">@Icon("pencil")</button>
+<button title="Delete part" @onclick="()=>Delete(item,col)">@Icon("trash-2")</button></div>}
+@switch(item.Kind){
+case "Banner":<div class="banner"><img draggable="false" src="@item.Url" alt=""/><h1>@item.Text</h1><div>@item.Caption</div></div>break;
+case "Table": @TableView(item.Text) break;
+case "Heading":<h2>@item.Text</h2>break;
+case "Text":<div class="copy">@item.Text</div>break;
+case "Image":<img draggable="false" src="@item.Url" alt="@item.Text"/>break;
+case "Button":<a class="cta" href="@item.Url" @onclick:preventDefault="@(Editing || (preview && site.Pages.Any(p=>p.Path==item.Url)))" @onclick="()=>{if(!Editing)Follow(item.Url);}">@item.Text @Icon("arrow-right")</a>break;
+case "Divider":<hr/>break;
+case "Quote":<blockquote>@item.Text</blockquote>break;
+case "Spacer":<div style="height:40px"></div>break;
+}
+</div>
+}
+@if(Editing){<button class="drop" @ondragover:preventDefault @ondrop="()=>Drop(col)" @onclick="()=>Drop(col)">@Icon("plus") @(picked==null?"Drop part here":"Place "+picked.Kind)</button>}
+</div>;
+}

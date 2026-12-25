@@ -1,0 +1,130 @@
+<div class="veil" @onkeydown="Key">
+    <article role="dialog" aria-modal="true" aria-labelledby="logo-heading">
+        <section>
+            <h2 id="logo-heading">@(confirm ? "Delete logo?" : exists ? "Edit logo" : "Create logo")</h2>
+            <div class="push"></div>
+            <button title="Close" @onclick="Close">✕</button>
+        </section>
+        @if (confirm)
+        {
+            <p>This will remove the image and brand name from every page after you save changes.</p>
+            <footer>
+                <button @onclick="()=>confirm=false">Cancel</button>
+                <button class="remove-logo" @onclick="Delete">Confirm deletion</button>
+            </footer>
+        }
+        else
+        {
+            <p>One logo appears in the navigation across all pages.</p>
+            <div class="logo-preview" style="background:@Site.Background;color:@Site.Ink;border-color:@Site.Border">
+                <strong>
+                    @if (ValidImage && image.Length>0)
+                    {
+                        <img src="@image" alt="@alt" @key="image" @onerror="()=>broken=true" @onload="()=>broken=false"/>
+                    }
+                    @name
+                    @if (Empty){<small>Logo preview</small>}
+                </strong>
+            </div>
+            <label for="brand-name">Brand name</label>
+            <input id="brand-name" @bind="name" @bind:event="oninput" maxlength="80" placeholder="Your website name"/>
+            <label for="logo-url">Image URL</label>
+            <input id="logo-url" type="text" value="@(Embedded ? "" : image)" @onchange="SetUrl"
+                   placeholder="@(Embedded ? "Uploaded image · enter a URL to replace" : "https://… or /image.png")"/>
+            <label for="logo-upload">Upload PNG, JPEG or WebP (up to 1 MB)</label>
+            <InputFile id="logo-upload" @key="image" OnChange="Upload" disabled="@busy" accept="image/jpeg,image/png,image/webp"/>
+            @if (image.Length>0)
+            {
+                <label for="logo-alt">Alternative text for an image-only logo</label>
+                <input id="logo-alt" @bind="alt" placeholder="Leave blank if the brand name is shown"/>
+                <button disabled="@busy" @onclick='()=>SetImage("")'>Remove image</button>
+            }
+            @if (error!="" || !ValidImage || broken)
+            {
+                <p class="danger" role="alert">@(error!="" ? error : "Image unavailable. Check the URL or upload another image.")</p>
+            }
+            <footer>
+                @if (exists){<button class="remove-logo" @onclick="()=>confirm=true">Delete logo</button>}
+                <div class="push"></div>
+                <button @onclick="Close">Cancel</button>
+                <button class="primary" disabled="@(busy || Empty || broken || !ValidImage || error!="")" @onclick="Apply">
+                    @(exists ? "Update logo" : "Create logo")
+                </button>
+            </footer>
+        }
+    </article>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Site Site {get;set;} = default!;
+    [Parameter] public EventCallback Changed {get;set;}
+    [Parameter] public EventCallback Closed {get;set;}
+    string name="", image="", alt="", error="";
+    bool exists, confirm, busy, broken;
+    bool Empty => string.IsNullOrWhiteSpace(name) && image=="";
+    bool Embedded => image.StartsWith("data:image/");
+    bool ValidImage => image=="" || Embedded ||
+        (image.StartsWith('/') && !image.StartsWith("//") && !image.Contains('\\')) ||
+        (Uri.TryCreate(image,UriKind.Absolute,out var uri) && uri.Scheme=="https");
+
+    protected override void OnInitialized()
+    {
+        name=Site.Logo;
+        image=Site.Image;
+        alt=Site.LogoAlt;
+        exists=!Empty;
+    }
+
+    void SetImage(string value)
+    {
+        image=value;
+        broken=false;
+        error="";
+    }
+
+    void SetUrl(ChangeEventArgs args)
+    {
+        var value=args.Value?.ToString()?.Trim() ?? "";
+        if (value.StartsWith("data:",StringComparison.OrdinalIgnoreCase))
+            error="Use the file picker for embedded images.";
+        else SetImage(value);
+    }
+
+    async Task Upload(InputFileChangeEventArgs args)
+    {
+        var file=args.File;
+        if(file.Size is 0 or > 1048576 || file.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+        {
+            error="Choose a PNG, JPEG or WebP file up to 1 MB.";
+            return;
+        }
+        busy=true;
+        try
+        {
+            await using var stream=file.OpenReadStream(1048576);
+            using var buffer=new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            SetImage($"data:{file.ContentType};base64,"+Convert.ToBase64String(buffer.ToArray()));
+        }
+        catch(IOException){error="Upload failed. Please try again.";}
+        finally{busy=false;}
+    }
+
+    Task Key(KeyboardEventArgs args) => args.Key=="Escape" ? Close() : Task.CompletedTask;
+    Task Close() => Closed.InvokeAsync();
+
+    async Task Delete()
+    {
+        image=name=alt="";
+        await Apply();
+    }
+
+    async Task Apply()
+    {
+        Site.Logo=name.Trim();
+        Site.Image=image;
+        Site.LogoAlt=image=="" ? "" : alt.Trim();
+        await Changed.InvokeAsync();
+        await Close();
+    }
+}

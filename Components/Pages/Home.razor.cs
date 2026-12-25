@@ -1,0 +1,110 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
+namespace Walter.Components.Pages;
+public partial class Home{
+    [Parameter] public string? Slug {get;set;}
+    Site site=null!;
+    Sheet? page;
+    bool preview,mobile,logoOpen;
+    bool HasLogo => site.Image!="" || site.Logo!="";
+    bool Editing=>Slug==null&&!preview;
+    string status="Saved",modal="",error="",title="",url="",caption="";
+    int layout,index,source;
+    List<Link> links=[];
+    string[] colors=[];
+    Block? picked,editing;
+    static readonly string[] Colors=["Text","Background","Border"],Layouts=["Small / Big","Big / Small","Three equal"];
+    static readonly (string,string)[] Parts=[("Heading","heading"),("Text","align-left"),("Table","table"),("Image","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
+    protected override void OnParametersSet(){
+        site=Db.Read();
+        page=Slug==null?site.Pages.First():site.Pages.Find(p=>p.Path=="/p/"+Slug);
+        Close();logoOpen=false;preview=false;Clear();
+    }
+    void Save(){
+        try{status=Db.Save(site)?"Saved":"Another editor saved first. Reload to continue.";}
+        catch(IOException){status="Save failed. Check Data folder.";}
+        catch(UnauthorizedAccessException){status="Data folder is read-only.";}
+    }
+    void Dirty()=>status="Unsaved changes";
+    void Select(Sheet p){page=p;Clear();}
+    void Follow(string path){if(Slug==null && site.Pages.Find(p=>p.Path==path) is Sheet p)Select(p);}
+    void Close(){modal=error="";editing=null;}
+    void Open(string name){
+        Clear();modal=name;error=title=url=caption="";index=-1;
+        if(name=="Navigation"){links=[..site.Menu];colors=[site.Ink,site.Background,site.Border];}
+
+    }
+    void NewPage(){Open("New page");layout=0;}
+    void Settings(Sheet p){Select(p);Open("Page settings");title=p.Title;layout=p.Layout;}
+    void EditLink(int i){index=i;title=links[i].Title;url=links[i].Url;}
+    void ResetLink(){title=url=error="";index=-1;}
+    void Move(int i,int d){(links[i],links[i+d])=(links[i+d],links[i]);if(index==i)index+=d;else if(index==i+d)index=i;}
+    void Remove(int i){links.RemoveAt(i);ResetLink();}
+    static bool Valid(string s)=>s.StartsWith('/')&&!s.StartsWith("//")&&!s.Contains('\\')&&!s.Any(char.IsControl) || Uri.TryCreate(s,UriKind.Absolute,out var uri)&&uri.Scheme=="https";
+    static bool Picture(string s)=>s==""||Valid(s)||new[]{"png","jpeg","webp"}.Any(t=>s.StartsWith($"data:image/{t};base64,"));
+    bool PutLink(){
+        var x=new Link(title.Trim(),url.Trim());
+        if(x.Title==""||!Valid(x.Url)||links.Where((_,i)=>i!=index).Contains(x)){error="Enter a unique link with a name and a page or HTTPS URL.";return false;}
+        if(index<0)links.Add(x);else links[index]=x;
+        ResetLink();return true;
+    }
+    async Task Upload(InputFileChangeEventArgs e){
+        var f=e.File;
+        if(f.Size>1048576||f.ContentType is not ("image/png" or "image/jpeg" or "image/webp")){error="Select a PNG, JPEG or WebP under 1 MB.";return;}
+        using var buffer=new MemoryStream();
+        await using var stream=f.OpenReadStream(1048576);
+        await stream.CopyToAsync(buffer);
+        url=$"data:{f.ContentType};base64,"+Convert.ToBase64String(buffer.ToArray());error="";
+    }
+    void Apply(){
+        title=title.Trim();url=url.Trim();
+        switch(modal){
+            case "New page":case "Page settings":
+                if(title==""||site.Pages.Any(p=>(modal=="New page"||page!=p)&&p.Title.Equals(title,StringComparison.OrdinalIgnoreCase))){error="Choose a unique page name.";return;}
+                if(modal=="New page"){
+                    page=new(title,layout);site.Pages.Add(page);site.Menu.Add(new(title,page.Path));
+                }else{
+                    site.Menu=site.Menu.Select(l=>l.Url==page!.Path&&l.Title==page.Title?new Link(title,l.Url):l).ToList();
+                    page!.Title=title;page.Layout=layout;
+                    if(layout!=2){page.Rows[2].AddRange(page.Rows[3]);page.Rows[3].Clear();}
+                }break;
+            case "Delete page?":
+                site.Menu.RemoveAll(l=>l.Url==page!.Path);site.Pages.Remove(page!);page=site.Pages.First();break;
+            case "Navigation":
+                if((index>=0||title!=""||url!="")&&!PutLink())return;
+                site.Menu=links;site.Ink=colors[0];site.Background=colors[1];site.Border=colors[2];break;
+
+            default:
+                if(modal=="Button"&&!Valid(url)||modal is "Image" or "Banner"&&(!Picture(url)||url=="")){error="Choose a valid image or destination.";return;}
+                if(modal=="Table" && TableMarkdown.Render(title)==null){error="Fix the table before applying.";return;}
+                var row=page!.Rows[source];
+                row[row.IndexOf(editing!)]=new(modal,title,url,caption);break;
+        }
+        Close();Dirty();
+    }
+    Block Default(string k)=>k switch{
+        "Table"=>new(k,TableMarkdown.Example),
+        "Banner"=>new(k,"Your headline","/peak.jpg","Add a subtitle"),
+        "Image"=>new(k,"Lake","/lake.jpg"),
+        "Button"=>new(k,"Learn more",site.Pages[0].Path),
+        _=>new(k,k=="Text"?"Click to edit this paragraph.":k)
+    };
+    void Pick(Block b,int col=-1){picked=b;source=col;}
+    void Clear()=>picked=null;
+    void Delete(Block b,int col){page!.Rows[col].Remove(b);Clear();Dirty();}
+    void ClickPart(int col,Block b){if(!Editing)return;if(picked!=null)Drop(col,b);else Edit(b,col);}
+    void Edit(Block b,int col){
+        if(b.Kind is "Divider" or "Spacer")return;
+        Open(b.Kind);editing=b;source=col;title=b.Text;url=b.Url;caption=b.Caption;
+    }
+    void Drop(int col,Block? before=null){
+        if(picked==null){status="Select a part first";return;}
+        if(before==picked){Clear();return;}
+        if(source>=0)page!.Rows[source].Remove(picked);
+        var dest=page!.Rows[col];
+        dest.Insert(before==null?dest.Count:dest.IndexOf(before),picked);
+        Clear();Dirty();
+    }
+}
+
+
