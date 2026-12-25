@@ -20,7 +20,7 @@
                 <strong>
                     @if (ValidImage && image.Length>0)
                     {
-                        <img src="@image" alt="@alt" @key="image" @onerror="()=>broken=true" @onload="()=>broken=false"/>
+                        <img class="@(image=="/summit.svg"?"summit-mark":"")" src="@image" alt="@alt" @key="image" @onerror="()=>broken=true" @onload="()=>broken=false"/>
                     }
                     @name
                     @if (Empty){<small>Logo preview</small>}

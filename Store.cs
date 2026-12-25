@@ -15,8 +15,37 @@ public class Sheet(string title, int layout)
     public string Path {get;set;}="/p/"+Guid.NewGuid().ToString("N");
     public List<Block>[] Rows {get;set;}=[[],[],[],[]];
 }
+public record ImageAsset(string Id, string Name, string Source);
 public class Site
 {
+    [System.Text.Json.Serialization.JsonPropertyName("Banners")]
+    public List<ImageAsset> Library {get;set;}=[];
+    public string ImageSource(string id) => Library.Find(b=>b.Id==id)?.Source ?? id;
+
+    public string RememberImage(string source, string name)
+    {
+        var existing=Library.Find(b=>b.Source==source);
+        if(existing!=null) return existing.Id;
+        var asset=new ImageAsset("banner:"+Guid.NewGuid().ToString("N"),name,source);
+        Library.Insert(0,asset);
+        return asset.Id;
+    }
+
+    // Migrate old inline uploads before an editor can replace or delete them.
+    public void ImportImages()
+    {
+        foreach(var page in Pages)
+        foreach(var row in page.Rows)
+        for(var i=0;i<row.Count;i++)
+        {
+            var block=row[i];
+            if(block.Kind is not ("Banner" or "Image") || !block.Url.StartsWith("data:image/")) continue;
+            var id=RememberImage(block.Url,page.Title+" "+block.Kind.ToLowerInvariant());
+            row[i]=new Block(block.Kind,block.Text,id,block.Caption);
+        }
+    }
+    public const string DefaultAccent = "#69e4be";
+    public string Accent {get;set;} = DefaultAccent;
     public string LogoAlt {get;set;}="";
     public string Logo {get;set;}="Summit";
     public string Image {get;set;}="/summit.svg";
@@ -60,5 +89,3 @@ public class Store(IWebHostEnvironment env)
         }
     }
 }
-
-

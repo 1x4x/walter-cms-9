@@ -65,3 +65,13 @@ Use `:---`, `:---:`, or `---:` in the separator row for left, center, or right a
 ## Credits
 
 [Markdig](https://github.com/xoofx/markdig) renders Markdown tables with raw HTML disabled. Icons come from [Lucide](https://lucide.dev/) ([license](wwwroot/lucide-license.txt)). Sample photographs come from Unsplash ([mountains](https://images.unsplash.com/photo-1464822759023-fed622ff2c3b) and [lake](https://images.unsplash.com/photo-1470770841072-f978cf4d019e)).
+
+## Reuse images and banners
+
+Click a column image or banner to edit it. Both use the same library. Upload a PNG, JPEG or WebP up to 1 MB, choose a thumbnail from **Image library** or **Banner library**, or enter a URL. Selecting an image preserves the image description or the banner headline and subtitle. Choose **Apply** and **Save changes** to keep uploads in the shared library, even after replacing or removing a banner. Cancel discards pending uploads. URL-only images are not copied into the library.
+
+The first save imports existing embedded image and banner uploads into the library. Use only the updated editor to save this file because older versions do not preserve library entries.
+
+## Change the accent color
+
+Under **Website**, select **Accent color** to preview a new color on buttons, navigation indicators, editor highlights and the built-in mountain logo. Uploaded logos keep their original colors. Use the reset arrow to return to teal, then **Save changes** to persist your choice.

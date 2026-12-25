@@ -1,6 +1,7 @@
 @page "/"
 @page "/p/{Slug}"
 @inject Store Db
+<div style="@ThemeStyle">
 <PageTitle>@(page?.Title ?? "Page not found") · Walter</PageTitle>
 @if(page is null){<h2>Page not found</h2><a href="/">Editor</a>return;}
 @if(Editing){
@@ -12,6 +13,11 @@
 <label>Website</label>
 <button @onclick='()=>logoOpen=true'>@Icon("shapes") Logo</button>
 <button @onclick='()=>Open("Navigation")'>@Icon("menu") Navigation</button>
+<div class="accent-setting">
+    <label for="accent">Accent color</label>
+    <input id="accent" type="color" value="@site.Accent" @oninput="e=>SetAccent(e.Value?.ToString())"/>
+    <button title="Reset accent to teal" aria-label="Reset accent to teal" @onclick="()=>SetAccent(Site.DefaultAccent)">↺</button>
+</div>
 <hr/>
 <label>Pages <button title="New page" @onclick="NewPage">@Icon("plus")</button></label>
 @foreach(var p in site.Pages){
@@ -43,7 +49,7 @@
 <div class="frame @(Editing && mobile?"mobile":"")">
 <nav style="color:@site.Ink;background:@site.Background;border-color:@site.Border">
 <strong class="brand">
-@if(site.Image!=""){<img src="@site.Image" alt="@site.LogoAlt"/>}@site.Logo
+@if(site.Image!=""){<img class="@(site.Image=="/summit.svg"?"summit-mark":"")" src="@site.Image" alt="@site.LogoAlt"/>}@site.Logo
 @if(Editing){<button class="brand-edit" title="Manage logo" @onclick="()=>logoOpen=true">@Icon(HasLogo?"pencil":"plus") @if(!HasLogo){<span>Add logo</span>}</button>}
 </strong>
 @foreach(var l in site.Menu){
@@ -61,7 +67,7 @@
 <LogoEditor Site="site" Changed="Dirty" Closed="()=>logoOpen=false"/>
 }
 @if(modal!=""){
-<div class="veil"><article class="@(modal=="Table"?"wide":"")" role="dialog" aria-label="@modal">
+<div class="veil"><article class="@(modal is "Table" or "Banner" or "Image"?"wide":"")" role="dialog" aria-label="@modal">
 <section><h2>@modal</h2><div class="push"></div><button title="Close" @onclick="Close">@Icon("x")</button></section>
 @if(modal=="New page"||modal=="Page settings"){
 <label>Page name</label><input @bind="title"/>
@@ -98,19 +104,44 @@ var idx=links.IndexOf(entry);
 <label>@(modal=="Image"?"Image description":"Text")</label>
 <textarea @bind="title"></textarea>
 }
-@if(modal=="Banner"){<label>Subtitle</label><input @bind="caption"/>}
-@if(modal=="Button"){@Destination()}
 @if(modal is "Banner" or "Image"){
-<label>Image URL or upload (PNG, JPEG, WebP up to 1 MB)</label>
-<input @bind="url"/><InputFile OnChange="Upload"/>
-@if(Picture(url)&&url!=""){<img class="sample" src="@url" alt="Preview"/>}
+    @if(modal=="Banner"){<label>Subtitle</label><input @bind="caption"/>}
+    <div class="banner-form">
+        <div>
+            <label>Selected image</label>
+            @if(Picture(SelectedSource) && url!=""){
+                <img class="banner-preview @(modal=="Image"?"uncropped":"")" src="@SelectedSource" alt="Selected image"/>
+            }
+        </div>
+        <div>
+            <label for="banner-file">Upload PNG, JPEG or WebP (up to 1 MB)</label>
+            <InputFile id="banner-file" disabled="@uploading" accept="image/png,image/jpeg,image/webp" OnChange="UploadImage"/>
+            <label for="banner-url">Or use an image URL</label>
+            <input id="banner-url" disabled="@uploading" value="@(url.StartsWith("banner:")?"":url)" placeholder="https://… or /image.jpg"
+                   @onchange='e=>ChooseImage(e.Value?.ToString()??"")'/>
+        </div>
+    </div>
+    <label>@modal library</label>
+    <p>Choose an image from any page. Apply and save changes to keep new uploads.</p>
+    <div class="gallery">
+        @foreach(var asset in Gallery){
+            <button type="button" disabled="@uploading" @key="asset.Id" aria-pressed="@(asset.Id==url?"true":"false")"
+                    title="@asset.Name" @onclick="()=>ChooseImage(asset.Id)">
+                <img loading="lazy" src="@asset.Source" alt=""/>
+                <span>@asset.Name</span>
+                @if(asset.Id==url){@Icon("check")}
+            </button>
+        }
+    </div>
+}
+@if(modal=="Button"){@Destination()}
 
 }
-}
 @if(error!=""){<p class="danger">@error</p>}
-<footer><button @onclick="Close">Cancel</button><button class="primary" @onclick="Apply">@(modal=="New page"?"Create page":modal=="Delete page?"?"Delete":"Apply")</button></footer>
+<footer><button @onclick="Close">Cancel</button><button class="primary" disabled="@uploading" @onclick="Apply">@(modal=="New page"?"Create page":modal=="Delete page?"?"Delete":"Apply")</button></footer>
 </article></div>
 }
+</div>
 @code{
 RenderFragment TableView(string text)=>@<div class="table-wrap">
 @if(TableMarkdown.Render(text) is string html){
@@ -129,11 +160,11 @@ RenderFragment Column(int col)=>@<div class="zone">
 <button title="Edit" @onclick="()=>Edit(item,col)">@Icon("pencil")</button>
 <button title="Delete part" @onclick="()=>Delete(item,col)">@Icon("trash-2")</button></div>}
 @switch(item.Kind){
-case "Banner":<div class="banner"><img draggable="false" src="@item.Url" alt=""/><h1>@item.Text</h1><div>@item.Caption</div></div>break;
+case "Banner":<div class="banner"><img draggable="false" src="@site.ImageSource(item.Url)" alt=""/><h1>@item.Text</h1><div>@item.Caption</div></div>break;
 case "Table": @TableView(item.Text) break;
 case "Heading":<h2>@item.Text</h2>break;
 case "Text":<div class="copy">@item.Text</div>break;
-case "Image":<img draggable="false" src="@item.Url" alt="@item.Text"/>break;
+case "Image":<img draggable="false" src="@site.ImageSource(item.Url)" alt="@item.Text"/>break;
 case "Button":<a class="cta" href="@item.Url" @onclick:preventDefault="@(Editing || (preview && site.Pages.Any(p=>p.Path==item.Url)))" @onclick="()=>{if(!Editing)Follow(item.Url);}">@item.Text @Icon("arrow-right")</a>break;
 case "Divider":<hr/>break;
 case "Quote":<blockquote>@item.Text</blockquote>break;

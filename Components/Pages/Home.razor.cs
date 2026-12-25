@@ -17,6 +17,7 @@ public partial class Home{
     static readonly (string,string)[] Parts=[("Heading","heading"),("Text","align-left"),("Table","table"),("Image","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
     protected override void OnParametersSet(){
         site=Db.Read();
+        if(Slug==null)site.ImportImages();
         page=Slug==null?site.Pages.First():site.Pages.Find(p=>p.Path=="/p/"+Slug);
         Close();logoOpen=false;preview=false;Clear();
     }
@@ -25,10 +26,36 @@ public partial class Home{
         catch(IOException){status="Save failed. Check Data folder.";}
         catch(UnauthorizedAccessException){status="Data folder is read-only.";}
     }
+    void SetAccent(string? color)
+    {
+        if(!IsHex(color) || color==site.Accent) return;
+        site.Accent=color!;
+        Dirty();
+    }
+
+    static bool IsHex(string? value) => value is { Length:7 } && value[0]=='#' && value.Skip(1).All(Uri.IsHexDigit);
+
+    string ThemeStyle
+    {
+        get
+        {
+            var color=IsHex(site.Accent) ? site.Accent : Site.DefaultAccent;
+            double Channel(int offset)
+            {
+                double c=Convert.ToInt32(color.Substring(offset,2),16)/255d;
+                return c<=0.04045 ? c/12.92 : Math.Pow((c+0.055)/1.055,2.4);
+            }
+            double light=.2126*Channel(1)+.7152*Channel(3)+.0722*Channel(5);
+            var ink=light>.179 ? "#000" : "#fff";
+            var highlight=light<.35 ? "color-mix(in srgb,var(--accent),white 60%)" : color;
+            return $"--accent:{color};--ink:{ink};--highlight:{highlight};accent-color:{color}";
+        }
+    }
+
     void Dirty()=>status="Unsaved changes";
     void Select(Sheet p){page=p;Clear();}
     void Follow(string path){if(Slug==null && site.Pages.Find(p=>p.Path==path) is Sheet p)Select(p);}
-    void Close(){modal=error="";editing=null;}
+    void Close(){if(uploading)return;pending.Clear();modal=error="";editing=null;}
     void Open(string name){
         Clear();modal=name;error=title=url=caption="";index=-1;
         if(name=="Navigation"){links=[..site.Menu];colors=[site.Ink,site.Background,site.Border];}
@@ -48,13 +75,42 @@ public partial class Home{
         if(index<0)links.Add(x);else links[index]=x;
         ResetLink();return true;
     }
-    async Task Upload(InputFileChangeEventArgs e){
-        var f=e.File;
-        if(f.Size>1048576||f.ContentType is not ("image/png" or "image/jpeg" or "image/webp")){error="Select a PNG, JPEG or WebP under 1 MB.";return;}
-        using var buffer=new MemoryStream();
-        await using var stream=f.OpenReadStream(1048576);
-        await stream.CopyToAsync(buffer);
-        url=$"data:{f.ContentType};base64,"+Convert.ToBase64String(buffer.ToArray());error="";
+    bool uploading;
+    readonly List<ImageAsset> pending=[];
+    IEnumerable<ImageAsset> Gallery => pending.Concat(site.Library)
+        .Append(new("/peak.jpg","Mountain peak","/peak.jpg"))
+        .Append(new("/lake.jpg","Lakeside cabin","/lake.jpg"));
+    string SelectedSource => pending.Find(b=>b.Id==url)?.Source ?? site.ImageSource(url);
+    void ChooseImage(string value)
+    {
+        url=value;
+        error="";
+    }
+    async Task UploadImage(InputFileChangeEventArgs args)
+    {
+        var file=args.File;
+        if(file.Size is 0 or > 1048576 || file.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+        {
+            error="Select a PNG, JPEG or WebP up to 1 MB.";
+            return;
+        }
+        uploading=true;
+        try
+        {
+            using var buffer=new MemoryStream();
+            await using var stream=file.OpenReadStream(1048576);
+            await stream.CopyToAsync(buffer);
+            var data=$"data:{file.ContentType};base64,"+Convert.ToBase64String(buffer.ToArray());
+            var asset=Gallery.FirstOrDefault(b=>b.Source==data);
+            if(asset==null)
+            {
+                asset=new("banner:"+Guid.NewGuid().ToString("N"),file.Name,data);
+                pending.Insert(0,asset);
+            }
+            ChooseImage(asset.Id);
+        }
+        catch(IOException){error="Upload failed. Please try again.";}
+        finally{uploading=false;}
     }
     void Apply(){
         title=title.Trim();url=url.Trim();
@@ -75,8 +131,14 @@ public partial class Home{
                 site.Menu=links;site.Ink=colors[0];site.Background=colors[1];site.Border=colors[2];break;
 
             default:
-                if(modal=="Button"&&!Valid(url)||modal is "Image" or "Banner"&&(!Picture(url)||url=="")){error="Choose a valid image or destination.";return;}
+                if(modal=="Button"&&!Valid(url)){error="Choose a valid image or destination.";return;}
                 if(modal=="Table" && TableMarkdown.Render(title)==null){error="Fix the table before applying.";return;}
+                if(modal is "Banner" or "Image"){
+                    if(uploading || url=="" || (!Valid(url) && !Gallery.Any(b=>b.Id==url))){
+                        error="Select an image or enter an HTTPS URL.";return;
+                    }
+                    site.Library.InsertRange(0,pending);
+                }
                 var row=page!.Rows[source];
                 row[row.IndexOf(editing!)]=new(modal,title,url,caption);break;
         }
@@ -106,5 +168,3 @@ public partial class Home{
         Clear();Dirty();
     }
 }
-
-
