@@ -26,9 +26,9 @@ Open the [editor](http://localhost:5216/) or view the [sample homepage](http://l
 3. Click content to edit it. Use the grip to move it and the trash icon to remove it.
 4. Check the mobile view and **Preview**, then select **Save changes**. Reload the visitor page to see the saved version.
 
-![Layout picker showing narrow left, narrow right, and three equal columns](docs/screenshots/layouts.png)
+![Layout picker showing narrow left, narrow right, three equal columns, and one column](docs/screenshots/layouts.png)
 
-Use **Layout** to change an existing page. Switching from three columns to two moves the third column's content to the end of the second.
+Use **Layout** to change an existing page. **One column** creates a single full-width drop area. Switching to it keeps full-width parts first, then appends each column from left to right. Switching back leaves those parts in the full-width area until you move them. Switching from three columns to two moves the third column's content to the end of the second.
 
 ## Edit the shared header
 
@@ -113,3 +113,9 @@ Drag **Contact** into the page and click it to change the heading, subtitle, ema
 Visitor submissions are saved as separate JSON files in `Data/Messages` by default. These contain personal information. Keep the directory private and remove messages when no longer needed. The email card opens the visitor’s mail app independently of the form.
 
 For Discord delivery, set the server environment variable `Contact__DiscordWebhook` to a Discord webhook URL and restart the app. Keep the secret out of source control. With this enabled, messages go to Discord only. Failed deliveries show an error. Contact icons are from [Font Awesome Free](wwwroot/fontawesome-license.txt).
+
+## About
+
+Drag **About** into a page to add the two cards from the [portfolio About section](https://github.com/1x4x/walters-portfolio-csharp/blob/bb2e82035ffb408e956b96c8ef534312f3b7e0ac/Views/Home/Index.cshtml#L79-L118). Click either card to edit the heading, subtitle, card titles, biography, and checklist. Enter each paragraph or highlight on a separate line. Select **Use site accent** to match the site theme. The cards stack in narrow columns.
+
+![About Me biography and highlights](docs/screenshots/about.png)

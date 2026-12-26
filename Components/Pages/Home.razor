@@ -48,7 +48,7 @@
 @if(picked!=null){<div class="hint">Choose where to place @picked.Kind <button @onclick="Clear">Cancel</button></div>}
 }
 @if(preview){<button class="exit" @onclick="()=>preview=false">Exit preview</button>}
-<div class="frame @(Editing && mobile?"mobile":"")">
+<div class="frame @(page.Layout==SingleColumn?"single":"") @(Editing && mobile?"mobile":"")">
 <nav style="color:@site.Ink;background:@site.Background;border-color:@site.Border">
 <strong class="brand">
 @if(site.Image!=""){<img class="@(site.Image=="/summit.svg"?"summit-mark":"")" src="@site.Image" alt="@site.LogoAlt"/>}@site.Logo
@@ -60,9 +60,11 @@
 @if(Editing){<button title="Edit navigation" @onclick='()=>Open("Navigation")'>@Icon("pencil")</button>}
 </nav>
 @Column(0)
+@if(page.Layout!=SingleColumn){
 <div class="columns c@(page.Layout)">
 @for(int i=1;i<=(page.Layout==2?3:2);i++){@Column(i)}
 </div>
+}
 </div>
 </main>
 @if(projectsOpen){
@@ -72,14 +74,14 @@
 <LogoEditor Site="site" Changed="Dirty" Closed="()=>logoOpen=false"/>
 }
 @if(modal!=""){
-<div class="veil"><article class="@(modal is "Experience" or "Home" or "Table" or "Banner" or "Image"?"wide":"")" role="dialog" aria-label="@modal">
+<div class="veil"><article class="@(modal is "About" or "Experience" or "Home" or "Table" or "Banner" or "Image"?"wide":"")" role="dialog" aria-label="@modal">
 <section><h2>@modal</h2><div class="push"></div><button title="Close" @onclick="Close">@Icon("x")</button></section>
 @if(modal=="New page"||modal=="Page settings"){
 <label>Page name</label><input @bind="title"/>
 <label>Choose a layout</label>
 <div class="layouts">
-@for(int i=0;i<3;i++){var n=i;
-<button class="@(layout==n?"active":"")" @onclick="()=>layout=n"><div class="columns c@(n)"><i></i><i></i>@if(n==2){<i></i>}</div>@Layouts[n]</button>}
+@for(int i=0;i<Layouts.Length;i++){var n=i;
+<button class="@(layout==n?"active":"")" @onclick="()=>layout=n"><div class="columns c@(n)"><i></i>@if(n!=SingleColumn){<i></i>}@if(n==2){<i></i>}</div>@Layouts[n]</button>}
 </div>
 @if(modal=="Page settings" && site.Pages.Count>1){<button class="danger" @onclick='()=>Open("Delete page?")'>Delete page</button>}
 }else if(modal=="Delete page?"){
@@ -105,6 +107,18 @@ var idx=links.IndexOf(entry);
 <label for="contact-github">GitHub URL</label><input id="contact-github" @bind="contact.GitHub"/>
 <label class="hero-color"><input type="checkbox" @bind="contact.UseSiteAccent"/> Use site accent</label>
 <p>@(Delivery.UsesDiscord?"Submissions go to the configured Discord webhook.":"Submissions are saved on this computer under Data/Messages. No email is sent.")</p>
+}else if(modal=="About"){
+<div class="hero-fields">
+    <div><label for="about-title">Heading</label><input id="about-title" @bind="about.Heading"/></div>
+    <div><label for="about-subtitle">Subtitle</label><input id="about-subtitle" @bind="about.Subtitle"/></div>
+</div>
+<label for="bio-title">Biography heading</label><input id="bio-title" @bind="about.BioHeading"/>
+<label for="bio-text">Biography (one paragraph per line)</label>
+<textarea id="bio-text" rows="7" @bind="about.Biography"></textarea>
+<label for="list-title">Highlights heading</label><input id="list-title" @bind="about.ListHeading"/>
+<label for="about-list">Highlights (one per line)</label>
+<textarea id="about-list" rows="6" @bind="about.Highlights"></textarea>
+<label class="hero-color"><input type="checkbox" @bind="about.UseSiteAccent"/> Use site accent</label>
 }else if(modal=="Experience"){
 <ExperienceEditor Content="experience"/>
 }else if(modal=="Home"){
@@ -179,13 +193,14 @@ RenderFragment Destination()=>@<div><input placeholder="https://… or /path" @b
 RenderFragment Icon(string name)=>@<svg aria-hidden="true"><use href="@($"/icons.svg#{name}")"/></svg>;
 RenderFragment Column(int col)=>@<div class="zone">
 @foreach(var item in page!.Rows[col]){
-<div class="part" id="@((item.Kind is "Projects" or "Contact") && page.Rows.SelectMany(r=>r).First(b=>b.Kind==item.Kind)==item ? item.Kind.ToLowerInvariant():null)" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
+<div class="part @(item.Kind is "Heading" or "Text" or "Quote" or "Table" or "Button" or "Divider" ? "inset" : "")" id="@((item.Kind is "Projects" or "Contact" or "About") && page.Rows.SelectMany(r=>r).First(b=>b.Kind==item.Kind)==item ? item.Kind.ToLowerInvariant():null)" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
 @if(Editing){<div class="tools" @onclick:stopPropagation>
 <button title="Move" @onclick="()=>Pick(item,col)">@Icon("grip-vertical")</button>
 <button title="Edit" @onclick="()=>Edit(item,col)">@Icon("pencil")</button>
 <button title="Delete part" @onclick="()=>Delete(item,col)">@Icon("trash-2")</button></div>}
 @switch(item.Kind){
 case "Contact":<PortfolioContact @key="preview" Content="@(item.Contact??new ContactContent())" Editing="Editing" Preview="preview"/>break;
+case "About":<PortfolioAbout Content="@(item.About??new AboutContent())"/>break;
 case "Experience":<ExperienceTimeline Content="@(item.Experience??new ExperienceContent())"/>break;
 case "Home":<PortfolioHome Content="@(item.Hero??new HeroContent())" Site="site" Page="page" Editing="Editing" Preview="preview" Follow="Follow"/>break;
 case "Banner":<div class="banner"><img draggable="false" src="@site.ImageSource(item.Url)" alt=""/><h1>@item.Text</h1><div>@item.Caption</div></div>break;

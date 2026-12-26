@@ -1,0 +1,32 @@
+<div class="about-wrap">
+    <div class="about-section @(Content.UseSiteAccent?"custom":"")">
+        <h2 class="section-title">@Content.Heading</h2>
+        <p class="section-subtitle">@Content.Subtitle</p>
+        <div class="about-grid">
+            <div class="about-card">
+                <div class="about-card-icon"><svg aria-hidden="true"><use href="/icons.svg#user"/></svg></div>
+                <h3>@Content.BioHeading</h3>
+                @foreach(var paragraph in Lines(Content.Biography)){
+                    <p>@paragraph</p>
+                }
+            </div>
+            <div class="about-card">
+                <div class="about-card-icon"><svg aria-hidden="true"><use href="/icons.svg#rocket"/></svg></div>
+                <h3>@Content.ListHeading</h3>
+                <ul class="about-highlights">
+                    @foreach(var item in Lines(Content.Highlights)){
+                        <li class="highlight-item">
+                            <svg aria-hidden="true"><use href="/icons.svg#circle-check"/></svg>
+                            <span>@item</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AboutContent Content {get;set;}=default!;
+    static string[] Lines(string text)=>text.Split('\n',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
+}
