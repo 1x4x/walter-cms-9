@@ -16,14 +16,23 @@
             }
         </div>
     }
-    <div class="project-grid">
+    <div class="project-grid @(Kind==Shop.Products?"":"dish-grid")">
         @foreach(var p in visible.Where(p=>filter==null||p.Category==filter)){
             <div class="project-card product">
                 <button class="product-details" @onclick:stopPropagation @onclick="()=>Show(p)">
                     @if(p.Cover!=""){<img src="@Site.ImageSource(p.Cover)" draggable="false" alt=""/>}
-                    <span class="project-copy"><span class="project-name">@p.Name</span>
-                    @if(Kind!=Shop.Products){<span class="ingredients">Ingredients: @p.Ingredients</span>}
-                    <span>@p.Price.ToString("0.00") @Catalog.Currency</span></span>
+                    <span class="project-copy">
+                        @if(Kind==Shop.Products){
+                            <span class="project-name">@p.Name</span>
+                            <span>@p.Price.ToString("0.00") @Catalog.Currency</span>
+                        }else{
+                            <span class="dish-heading">
+                                <span class="project-name">@p.Name</span>
+                                <span class="dish-price">@p.Price.ToString("0.00") @Catalog.Currency</span>
+                            </span>
+                            <span class="ingredients">@p.Ingredients</span>
+                        }
+                    </span>
                 </button>
                 <button class="primary" @onclick:stopPropagation @onclick="()=>Add.InvokeAsync(p)">@(Kind==Shop.Products?"Add to basket":"Add to "+Kind+" basket")</button>
             </div>
@@ -33,11 +42,13 @@
 <dialog @ref="dialog" class="project-dialog" aria-label="@selected?.Name" @onclick:stopPropagation @onclick="Dismiss">
     @if(selected is {} item){
         <div class="project-info" @onclick:stopPropagation>
-            <section><h2>@item.Name</h2><div class="push"></div><button aria-label="Close" @onclick="Dismiss">✕</button></section>
+            <section><h2>@item.Name</h2><div class="push"></div>
+            @if(Kind!=Shop.Products){<span class="dish-price">@item.Price.ToString("0.00") @Catalog.Currency</span>}
+            <button aria-label="Close" @onclick="Dismiss">✕</button></section>
             @if(item.Cover!=""){<img class="banner-preview" src="@Site.ImageSource(item.Cover)" alt=""/>}
             <div class="copy">@item.Description</div>
-            @if(Kind!=Shop.Products){<h3>Ingredients</h3><div class="copy">@item.Ingredients</div>}
-            <footer>@item.Price.ToString("0.00") @Catalog.Currency
+            @if(Kind!=Shop.Products){<div class="copy ingredients">@item.Ingredients</div>}
+            <footer>@if(Kind==Shop.Products){<span>@item.Price.ToString("0.00") @Catalog.Currency</span>}
             <button class="primary" @onclick="async ()=>{await Dismiss();await Add.InvokeAsync(item);}">@(Kind==Shop.Products?"Add to basket":"Add to "+Kind+" basket")</button></footer>
         </div>
     }

@@ -13,9 +13,9 @@
 }else{
     @foreach(var item in Items){
         var qty=cart.Quantities[item.Id];
-        <div class="basket-line" @key="item.Id">
+        <div class="basket-line @(Kind==Shop.Products?"":"dish-line")" @key="item.Id">
             <div class="basket-item">@item.Name<br/>
-            @if(Kind!=Shop.Products){<small>Ingredients: @item.Ingredients</small><br/>}<small>@qty × @Money(item.Price)</small></div>
+            @if(Kind!=Shop.Products){<small>@item.Ingredients</small><br/>}<small>@qty × @Money(item.Price)</small></div>
             @if(!checkout){
                 <div class="qty">
                     <button aria-label="Decrease quantity" disabled="@(qty<=1)" @onclick="()=>Change(item,-1)">−</button>

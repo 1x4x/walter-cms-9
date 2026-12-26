@@ -189,3 +189,11 @@ nav:has(.basket-open){gap:14px}
 .totals .line{margin:7px 0}
 .totals .grand{border-top:1px solid var(--border);padding-top:12px;color:#f1f3f8;font-size:17px;font-weight:600}
 @media(max-width:500px){.basket-item{flex-basis:100%}}
+.project-grid.dish-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr))}
+.dish-grid .product-details{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0}
+.dish-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.dish-heading .project-name{min-width:0}
+.dish-price{color:var(--highlight);font-size:14px;font-weight:600;white-space:nowrap;margin-inline-start:auto}
+.basket-line.dish-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.dish-line>span{grid-area:1/2;font-weight:600}
+.dish-line .qty{grid-column:1/-1}
