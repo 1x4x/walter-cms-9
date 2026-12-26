@@ -14,10 +14,16 @@ cd walter-cms-9
 dotnet run --launch-profile http
 ```
 
-Open the [editor](http://localhost:5216/) or view the [sample homepage](http://localhost:5216/p/home). The first launch includes Home, About, and Contact pages. No database setup is required.
+Open the [public website](http://localhost:5216/) to see the first page as a visitor. The homepage and all published page URLs stay free of editing controls, even while signed in.
+
+### Admin access
+
+1. Open [Admin](http://localhost:5216/admin) on this computer. On the first local development run, choose and confirm a password of 12 to 256 characters. The CMS stores a password hash in `Data/admin.hash`.
+2. Sign in at `/admin` to edit the site or manage orders. Use **Save changes** to publish edits.
+3. **Sign out** returns you to the public site. Sessions expire after eight hours or when the app restarts.
 
 > [!IMPORTANT]
-> The default mode trusts direct localhost requests. Before allowing network or reverse proxy access, set a strong server-side `Admin__Password`, restart, and serve over HTTPS. Sign in at `/login` to access the builder and orders. Keep the Data folder private.
+> For deployment, use HTTPS and set a strong server-side `Admin__Password` before starting the app. It overrides the local password. Keep the Data folder private. Leave `Admin__AllowLocalSetup` disabled and use the Production environment on a hosted site. Local password creation and local HTTP sign-in are for direct localhost development only.
 
 ## Build a page
 

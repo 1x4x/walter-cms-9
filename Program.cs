@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.RateLimiting;
 using Walter;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Walter.Components;
 
@@ -16,8 +15,17 @@ builder.Services.AddSingleton<Walter.ContactDelivery>();
 builder.Services.AddSingleton<OrderAlerts>();
 builder.Services.AddHostedService(sp=>sp.GetRequiredService<OrderAlerts>());
 builder.Services.AddSingleton<OrderStore>();
+builder.Services.AddSingleton<AdminAccess>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,AdminCircuit>();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthentication("Admin").AddCookie("Admin",options=>{
+    options.Cookie.Name="Walter.Admin";
+    options.SlidingExpiration=false;
+    options.Events.OnValidatePrincipal=ctx=>{
+        if(!ctx.HttpContext.RequestServices.GetRequiredService<AdminAccess>().Valid(ctx.Principal!))
+            ctx.RejectPrincipal();
+        return Task.CompletedTask;
+    };
     options.LoginPath="/login";
     options.Cookie.SameSite=SameSiteMode.Strict;
     options.Cookie.HttpOnly=true;
@@ -32,18 +40,9 @@ builder.Services.AddRateLimiter(options=>{
     });
 });
 var app = builder.Build();
-var password=app.Configuration["Admin:Password"];
-ClaimsPrincipal Admin()=>new(new ClaimsIdentity(new[]{new Claim(ClaimTypes.Name,"Administrator")},"Admin"));
+var access=app.Services.GetRequiredService<AdminAccess>();
 app.UseRateLimiter();
 app.UseAuthentication();
-app.Use(async (ctx,next)=>{
-    var ip=ctx.Connection.RemoteIpAddress;
-    if(string.IsNullOrEmpty(password) && ip!=null && System.Net.IPAddress.IsLoopback(ip)
-        && ctx.Request.Host.Host is "localhost" or "127.0.0.1" or "[::1]" &&
-        !ctx.Request.Headers.ContainsKey("X-Forwarded-For"))
-        ctx.User=Admin();
-    await next();
-});
 app.UseAuthorization();
 
 // Configure the HTTP request pipeline.
@@ -61,20 +60,25 @@ app.UseAntiforgery();
 app.MapPost("/stripe/webhook",(HttpRequest request,OrderStore orders)=>orders.Webhook(request));
 app.MapPost("/admin/signin",async (HttpContext ctx,Microsoft.AspNetCore.Antiforgery.IAntiforgery csrf)=>{
     if(!await csrf.IsRequestValidAsync(ctx))return Results.BadRequest();
+    if(!access.CanSignIn(ctx))return Results.Forbid();
     var form=await ctx.Request.ReadFormAsync();
-    if(string.IsNullOrWhiteSpace(password) || !ctx.Request.IsHttps ||
-       !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-           System.Text.Encoding.UTF8.GetBytes(password),System.Text.Encoding.UTF8.GetBytes(form["password"].ToString()))){
+    var password=form["password"].ToString();
+    if(form.ContainsKey("setup")){
+        if(password.Length is <12 or >256 || string.IsNullOrWhiteSpace(password) || password!=form["confirm"].ToString()
+            || !access.Create(ctx,password))return Results.Redirect("/login?failed=1");
+    }
+    if(!access.Verify(password)){
         await Task.Delay(1000);
         return Results.Redirect("/login?failed=1");
     }
-    await ctx.SignInAsync("Admin",Admin());
-    return Results.Redirect("/");
+    await ctx.SignInAsync("Admin",access.Start());
+    return Results.Redirect("/admin");
 }).RequireRateLimiting("signin");
 app.MapPost("/admin/signout",async (HttpContext ctx,Microsoft.AspNetCore.Antiforgery.IAntiforgery csrf)=>{
     if(!await csrf.IsRequestValidAsync(ctx))return Results.BadRequest();
+    access.End(ctx.User);
     await ctx.SignOutAsync("Admin");
-    return Results.Redirect("/login");
+    return Results.Redirect("/");
 });
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

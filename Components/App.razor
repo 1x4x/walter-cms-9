@@ -10,14 +10,18 @@
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Walter.styles.css"]" />
     <ImportMap />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="Mode" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
+    <Routes @rendermode="Mode" />
     <ReconnectModal />
     <script src="@Assets["projects.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
 </html>
+@code {
+    [CascadingParameter] HttpContext Context {get;set;}=default!;
+    IComponentRenderMode? Mode=>Context.AcceptsInteractiveRouting()?InteractiveServer:null;
+}

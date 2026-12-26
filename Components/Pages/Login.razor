@@ -1,12 +1,35 @@
 @page "/login"
-<div class="shop-page">
-    <h2>Admin sign in</h2>
-    <form method="post" action="/admin/signin">
-        <AntiforgeryToken/>
-        <label for="password">Password</label>
-        <input id="password" type="password" name="password" required autocomplete="current-password"/>
-        <button class="primary">Sign in</button>
-    </form>
-    @if(Failed!=null){<p role="alert">Sign-in failed. Check your password and HTTPS connection.</p>}
-</div>
-@code{[SupplyParameterFromQuery(Name="failed")] public string? Failed {get;set;}}
+@attribute [ExcludeFromInteractiveRouting]
+@inject AdminAccess Access
+<PageTitle>Admin · Walter CMS</PageTitle>
+<main class="shop-page login-card">
+    <strong><b>W</b> Walter CMS</strong>
+    @{var setup=Access.CanCreate(Context);}
+    <h1>@(setup?"Create admin password":"Admin sign in")</h1>
+    @if(!Access.CanSignIn(Context)){
+        <p>Use HTTPS to sign in.</p>
+    }else if(!setup && !Access.Configured){
+        <p>Admin access is awaiting server configuration.</p>
+    }else{
+        <form method="post" action="/admin/signin">
+            <AntiforgeryToken/>
+            @if(setup){
+                <input type="hidden" name="setup" value="1"/>
+                <p>Choose at least 12 characters. Use this password to manage the website and orders.</p>
+            }
+            <label for="password">Password</label>
+            <input id="password" type="password" name="password" required minlength="@(setup?12:1)" autocomplete="@(setup?"new-password":"current-password")"/>
+            @if(setup){
+                <label for="confirm">Confirm password</label>
+                <input id="confirm" type="password" name="confirm" required minlength="12" maxlength="256" autocomplete="new-password"/>
+            }
+            @if(Failed!=null){<p role="alert" class="danger">@(setup?"Enter matching passwords of 12 to 256 characters.":"Sign-in failed. Check your password.")</p>}
+            <button class="primary">@(setup?"Create password and sign in":"Sign in")</button>
+        </form>
+    }
+    <a href="/">← Back to website</a>
+</main>
+@code{
+    [CascadingParameter] HttpContext Context {get;set;}=default!;
+    [SupplyParameterFromQuery(Name="failed")] public string? Failed {get;set;}
+}

@@ -2,13 +2,11 @@
 @page "/admin/orders/{Channel}"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inject OrderStore Orders
-@inject IConfiguration Config
 <PageTitle>@shop.Label() Orders · Walter</PageTitle>
 <div class="shop-page">
-    <section><a href="/">← Page builder</a><div class="push"></div>
-    @if(!string.IsNullOrEmpty(Config["Admin:Password"])){
+    <section><a href="/admin">← Page builder</a><div class="push"></div>
         <form action="/admin/signout" method="post"><AntiforgeryToken/><button>Sign out</button></form>
-    }</section>
+    </section>
     <div class="order-tabs">
         @foreach(var tab in Shops.All){
             <a class="@(tab==shop?"active":"")" href="@tab.OrdersPath()">@tab.Label() Orders</a>

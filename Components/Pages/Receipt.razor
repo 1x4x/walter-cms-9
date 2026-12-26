@@ -2,7 +2,7 @@
 @inject OrderStore Orders
 @inject IJSRuntime JS
 <div class="shop-page"><h2>Order #@Id.ToString("N")[..10].ToUpperInvariant()</h2>
-<p>@message</p><a href="/p/home">Return to site</a></div>
+<p>@message</p><a href="/">Return to site</a></div>
 @code{
     [Parameter] public Guid Id {get;set;}
     [SupplyParameterFromQuery(Name="session_id")] public string? Session {get;set;}

@@ -103,7 +103,7 @@ public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguratio
         var saved=store.Read();
         var site=saved.For(shop);
         const string changed="The shop changed. Reload the page and review your basket.";
-        if(site.StripeEnabled!=displayed.StripeEnabled || site.Currency!=displayed.Currency || !saved.Pages.Any(p=>p.Path==path))
+        if(site.StripeEnabled!=displayed.StripeEnabled || site.Currency!=displayed.Currency || (path!="/" && !saved.Pages.Any(p=>p.Path==path)))
             throw new InvalidOperationException(changed);
         var now=DateTimeOffset.UtcNow;
         var lines=new List<OrderLine>();

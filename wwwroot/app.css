@@ -204,3 +204,8 @@ nav:has(.basket-open){gap:14px}
 .sale-pair strong{color:var(--highlight);white-space:nowrap;font-size:16px}
 .sale-tag small{font-size:12px;color:#c5cad6;font-weight:400}
 .sale-tag [role=timer]{color:#ffcb83}
+.shop-page.login-card{max-width:min(420px,94vw);margin:12vh auto;padding:32px;background:#1f232d;border:1px solid var(--border);border-radius:16px}
+.login-card h1{font-size:25px;margin:24px 0 16px}
+.login-card strong{color:var(--accent)}
+.login-card button{width:100%;margin:12px 0 24px;justify-content:center}
+.login-card a{font-size:14px;color:#c5cad6}

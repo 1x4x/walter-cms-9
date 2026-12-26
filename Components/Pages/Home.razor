@@ -1,14 +1,16 @@
+@page "/"
 @page "/p/{Slug}"
 @inject Store Db
 @inject ContactDelivery Delivery
 <div style="@ThemeStyle">
 <PageTitle>@(page?.Title ?? "Page not found") · Walter</PageTitle>
-@if(page is null){<h2>Page not found</h2><a href="/">Editor</a>return;}
+@if(page is null){<h2>Page not found</h2><a href="/">Return home</a>return;}
 @if(Editing){
 <header><strong><b>W</b>Walter <small>CMS</small></strong><span>Page builder</span>
 <div class="push"></div><small>@status</small>
 <button @onclick="()=>preview=true">@Icon("eye") Preview</button>
-<button class="primary" @onclick="Save">@Icon("save") Save changes</button></header>
+<button class="primary" @onclick="Save">@Icon("save") Save changes</button>
+<form action="/admin/signout" method="post"><AntiforgeryToken/><button>Sign out</button></form></header>
 <aside>
 <label>Website</label>
 <button @onclick='()=>logoOpen=true'>@Icon("shapes") Logo</button>
@@ -61,7 +63,7 @@
 @if(Editing){<button class="brand-edit" title="Manage logo" @onclick="()=>logoOpen=true">@Icon(HasLogo?"pencil":"plus") @if(!HasLogo){<span>Add logo</span>}</button>}
 </strong>
 @foreach(var l in site.Menu){
-<a class="@(l.Url==page.Path?"current":"")" href="@l.Url" @onclick:preventDefault="@(Slug==null && site.Pages.Any(p=>p.Path==l.Url))" @onclick="()=>Follow(l.Url)">@l.Title</a>
+<a class="@(l.Url==page.Path?"current":"")" href="@l.Url" @onclick:preventDefault="@(Builder && site.Pages.Any(p=>p.Path==l.Url))" @onclick="()=>Follow(l.Url)">@l.Title</a>
 }
 @if(Editing){<button title="Edit navigation" @onclick='()=>Open("Navigation")'>@Icon("pencil")</button>}
 @if(!Editing){

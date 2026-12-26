@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Forms;
 namespace Walter.Components.Pages;
 public partial class Home{
     [Parameter] public string? Slug {get;set;}
+    [Parameter] public bool Builder {get;set;}
     Site site=null!;
     Sheet? page;
     sealed class BasketState{
@@ -17,7 +18,7 @@ public partial class Home{
     }
     bool preview,mobile,logoOpen,projectsOpen;
     bool HasLogo => site.Image!="" || site.Logo!="";
-    bool Editing=>Slug==null&&!preview;
+    bool Editing=>Builder&&!preview;
     string status="Saved",modal="",error="",title="",url="",caption="";
     const int SingleColumn=3;
     int layout,index,source;
@@ -32,11 +33,12 @@ public partial class Home{
     static readonly (string,string)[] Parts=[("Home","house"),("About","user"),("Experience","briefcase"),("Contact","envelope"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Products","shopping-bag"),("Catering","utensils"),("Food","pizza"),("Table","table"),("Image","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
     protected override void OnParametersSet(){
         site=Db.Read();
-        if(Slug==null)site.ImportImages();
+        if(Builder)site.ImportImages();
         page=Slug==null?site.Pages.First():site.Pages.Find(p=>p.Path=="/p/"+Slug);
         Close();managing=null;projectsOpen=false;logoOpen=false;preview=false;Clear();
     }
     void Save(){
+        if(!Editing)return;
         try{status=Db.Save(site)?"Saved":"Another editor saved first. Reload to continue.";}
         catch(IOException){status="Save failed. Check Data folder.";}
         catch(UnauthorizedAccessException){status="Data folder is read-only.";}
@@ -69,7 +71,7 @@ public partial class Home{
 
     void Dirty()=>status="Unsaved changes";
     void Select(Sheet p){page=p;Clear();}
-    void Follow(string path){if(Slug==null && site.Pages.Find(p=>p.Path==path) is Sheet p)Select(p);}
+    void Follow(string path){if(Builder && site.Pages.Find(p=>p.Path==path) is Sheet p)Select(p);}
     void Close(){if(uploading)return;pending.Clear();modal=error="";editing=null;}
     void Open(string name){
         Clear();modal=name;error=title=url=caption="";index=-1;
@@ -196,7 +198,7 @@ public partial class Home{
         "Button"=>new(k,"Learn more",site.Pages[0].Path),
         _=>new(k,k=="Text"?"Click to edit this paragraph.":k)
     };
-    void Pick(Block b,int col=-1){picked=b;source=col;}
+    void Pick(Block b,int col=-1){if(!Editing)return;picked=b;source=col;}
     void Clear()=>picked=null;
     void Delete(Block b,int col){page!.Rows[col].Remove(b);Clear();Dirty();}
     void ClickPart(int col,Block b){if(!Editing)return;if(picked!=null)Drop(col,b);else Edit(b,col);}
@@ -217,6 +219,7 @@ public partial class Home{
         Open(b.Kind);editing=b;source=col;title=b.Text;url=b.Url;caption=b.Caption;
     }
     void Drop(int col,Block? before=null){
+        if(!Editing)return;
         if(picked==null){status="Select a part first";return;}
         if(before==picked){Clear();return;}
         if(source>=0)page!.Rows[source].Remove(picked);
