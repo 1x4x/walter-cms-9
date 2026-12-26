@@ -37,7 +37,7 @@ public record Purchase(Guid Id,DateTimeOffset Created,DeliveryAddress Address,Li
     public string CheckoutUrl {get;init;}="";
     public bool CanShip=>!TestPayment && Payment is "Manual" or "Paid";
 }
-public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguration config)
+public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguration config,OrderAlerts alerts)
 {
     readonly string folder=Path.Combine(env.ContentRootPath,"Data","Orders");
     readonly object gate=new();
@@ -101,7 +101,10 @@ public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguratio
                 if(prior.Shop!=shop || prior.Address!=address || !prior.Lines.SequenceEqual(lines) || prior.Currency!=site.Currency ||
                     prior.TestPayment!=order.TestPayment || prior.Payment!=order.Payment)throw new InvalidOperationException("This checkout has already been used. Review your basket.");
                 order=prior;
-            }else Write(order);
+            }else{
+                Write(order);
+                if(site.DiscordOrdersEnabled)alerts.Enqueue(order);
+            }
         }
         if(!site.StripeEnabled || order.SessionId!="")return order;
         var options=new SessionCreateOptions{

@@ -1,0 +1,4 @@
+.alert-settings{border-block:1px solid var(--border);padding:0 0 14px;margin-bottom:16px}
+summary{cursor:pointer;color:var(--highlight);font-size:13px}
+p{margin:10px 0 0;line-height:1.5}
+p[role=alert]{color:#ffcb86;margin-bottom:10px}

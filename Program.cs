@@ -13,6 +13,8 @@ builder.Services.AddRazorComponents()
 builder.WebHost.UseStaticWebAssets();
 builder.Services.AddSingleton<Walter.Store>();
 builder.Services.AddSingleton<Walter.ContactDelivery>();
+builder.Services.AddSingleton<OrderAlerts>();
+builder.Services.AddHostedService(sp=>sp.GetRequiredService<OrderAlerts>());
 builder.Services.AddSingleton<OrderStore>();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthentication("Admin").AddCookie("Admin",options=>{

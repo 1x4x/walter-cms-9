@@ -162,3 +162,11 @@ For [Stripe Checkout](https://docs.stripe.com/checkout/fulfillment), start with 
 Register `/stripe/webhook` in Stripe for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, and `checkout.session.expired`. Use the Stripe CLI to forward these events for local testing. In each chosen catalog, select **Enable Stripe payments** and save changes. Use a published visitor page for payment testing. Confirm webhook delivery before accepting live payments.
 
 The app creates a pending order before redirecting to Stripe. Only a verified paid session matching the order, currency and total can mark it paid. Test payments cannot be shipped. Abandoned orders may remain pending until Stripe marks them expired. A shipping cancellation does not reverse a payment.
+
+### Discord order notifications
+
+Open **Commerce** and select **Products**, **Catering Products**, or **Food Products**. Each catalog has its own **Notify Discord** checkbox, off by default. Expand **Discord webhook**, paste a webhook URL from the destination Discord channel, and click **Save webhook**. Close the catalog and click **Save changes** in the builder to persist the checkbox.
+
+The webhook URL is saved immediately in a private plaintext file under `Data/Webhooks`. Protect this folder and its backups. To supply the webhook through server configuration instead, set `Orders__Products__DiscordWebhook`, `Orders__Catering__DiscordWebhook`, or `Orders__Food__DiscordWebhook`. Server settings override file settings. The Contact form webhook is independent.
+
+A newly saved order triggers one background delivery attempt with the shop, order number, quantity, total, currency, and payment status. Customer details are omitted. Stripe notifications indicate pending payment, including for abandoned checkouts. Check payment in Orders before shipping. Payment and shipping updates do not send new order alerts. Failed deliveries are logged without URLs and do not block checkout. The queue is in memory and does not retry.

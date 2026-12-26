@@ -14,6 +14,7 @@ public static class Shops
 public class Catalog
 {
     public List<Product> Products {get;set;}=[];
+    public bool DiscordOrdersEnabled {get;set;}
     public bool StripeEnabled {get;set;}
     public string Currency {get;set;}="SEK";
 }

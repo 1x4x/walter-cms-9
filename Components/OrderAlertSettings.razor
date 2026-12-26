@@ -1,0 +1,47 @@
+@inject OrderAlerts Alerts
+<div class="alert-settings">
+    <label class="hero-color">
+        <input type="checkbox" @bind="Catalog.DiscordOrdersEnabled" @bind:after="ChangedFlag"/>
+        Notify Discord on new @Kind.Label() orders
+    </label>
+    @if(Catalog.DiscordOrdersEnabled && !configured){
+        <p role="alert">Add a valid webhook before notifications can be sent.</p>
+    }
+    <details open="@(status!="" || Catalog.DiscordOrdersEnabled && !configured)">
+        <summary>Discord webhook · @(configured?"Configured":"Not configured")</summary>
+        @if(Alerts.Managed(Kind)){
+            <p>Managed by server configuration.</p>
+        }else{
+            <label for="order-hook">@(configured?"Replace webhook URL":"Webhook URL")</label>
+            <input id="order-hook" type="password" autocomplete="off" spellcheck="false"
+                   placeholder="https://discord.com/api/webhooks/…" @bind="input"/>
+            <button type="button" @onclick="()=>Update(false)">Save webhook</button>
+            @if(configured){
+                <button class="remove-logo" @onclick="()=>Update(true)">@(confirm?"Confirm removal":"Remove")</button>
+            }
+            <p role="status">@status</p>
+            <p>Webhook changes take effect immediately. Use Save changes in the builder to save the checkbox.</p>
+        }
+    </details>
+    @if(Catalog.DiscordOrdersEnabled){
+        <p>Alerts go out when an order is created, before payment is confirmed. No customer details are included.</p>
+    }
+</div>
+
+@code{
+    [Parameter,EditorRequired] public Shop Kind {get;set;}
+    [Parameter,EditorRequired] public Catalog Catalog {get;set;}=default!;
+    [Parameter] public EventCallback Changed {get;set;}
+    bool configured,confirm;
+    string input="",status="";
+    protected override void OnInitialized()=>configured=Alerts.Configured(Kind);
+    Task ChangedFlag()=>Changed.InvokeAsync();
+    void Update(bool remove){
+        if(remove && !confirm){confirm=true;return;}
+        confirm=false;
+        var error=Alerts.Configure(Kind,remove?null:input);
+        input="";
+        configured=Alerts.Configured(Kind);
+        status=error??(remove?"Webhook removed.":"Webhook saved.");
+    }
+}

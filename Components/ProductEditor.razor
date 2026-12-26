@@ -10,6 +10,7 @@
     <label class="hero-color"><input type="checkbox" @bind="Catalog.StripeEnabled" @bind:after="Notify" disabled="@(!Orders.Ready&&!Catalog.StripeEnabled)"/> Enable Stripe payments</label>
     <p>@(!Orders.Ready?"Configure Stripe keys and the public URL on the server to enable checkout.":Orders.TestMode?"Stripe test mode":"Stripe live mode")</p>
     @if(!Catalog.StripeEnabled){<p>Customers place orders without online payment. Arrange payment and shipping in @Kind.Label() Orders.</p>}
+    <OrderAlertSettings Kind="Kind" Catalog="Catalog" Changed="Changed"/>
     @foreach(var item in Catalog.Products){
         <div class="line">
             <button title="Edit product" @onclick="()=>Edit(item)">@item.Name</button>
