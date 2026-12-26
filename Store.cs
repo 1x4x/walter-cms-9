@@ -62,6 +62,9 @@ public class Site
     public string Ink {get;set;}="#f5f7fa";
     public string Background {get;set;}="#16191e";
     public string Border {get;set;}="#34383f";
+    public List<Product> Products {get;set;}=[];
+    public bool StripeEnabled {get;set;}
+    public string Currency {get;set;}="SEK";
     public List<PortfolioProject> Projects {get;set;}=[];
     public List<Link> Menu {get;set;}=[];
     public List<Sheet> Pages {get;set;}=[];

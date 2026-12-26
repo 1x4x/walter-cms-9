@@ -1,0 +1,23 @@
+@page "/receipt/{Id:guid}"
+@inject OrderStore Orders
+@inject IJSRuntime JS
+<div class="shop-page"><h2>Order #@Id.ToString("N")[..10].ToUpperInvariant()</h2>
+<p>@message</p><a href="/p/home">Return to site</a></div>
+@code{
+    [Parameter] public Guid Id {get;set;}
+    [SupplyParameterFromQuery(Name="session_id")] public string? Session {get;set;}
+    string message="Checking payment…";
+    protected override async Task OnAfterRenderAsync(bool first){
+        if(!first)return;
+        message="Payment has not been confirmed. Refresh to check again or contact the shop.";
+        try{
+            if(Session!=null&&await Orders.Verify(Id,Session)){
+                message=Orders.TestMode?"Test payment confirmed. No shipping.":"Payment confirmed. Thank you for your order!";
+                var json=await JS.InvokeAsync<string?>("sessionStorage.getItem","walter-cart");
+                if(json!=null && System.Text.Json.JsonSerializer.Deserialize<Basket.Cart>(json)?.Id==Id)
+                    await JS.InvokeVoidAsync("sessionStorage.removeItem","walter-cart");
+            }
+        }catch(Exception ex) when(ex is Stripe.StripeException or JSException or System.Text.Json.JsonException or HttpRequestException){}
+        StateHasChanged();
+    }
+}

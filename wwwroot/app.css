@@ -149,3 +149,22 @@ body:has(.project-dialog[open]){overflow:hidden}
 .hero-color{justify-content:flex-start}
 .hero-color input{width:auto;margin:0}
 #projects{scroll-margin-top:85px}
+.order-link{display:flex;align-items:center;gap:9px;color:#c5cad6;padding:10px 11px;font-weight:500;border-radius:8px}
+.order-link:hover{background:#323640}
+.shop-page{max-width:900px;margin:auto;padding:5vh 20px;--ink:#101116;--highlight:var(--accent)}
+.shop-page h2{margin-bottom:14px}
+.shop-page a{color:var(--accent)}
+.order{background:var(--panel);border:1px solid var(--border);padding:20px;margin:12px 0;border-radius:14px;overflow-wrap:anywhere}
+.order summary{cursor:pointer;font-size:16px;line-height:1.75}
+.order p{margin:12px 0}
+.product-details{display:block;text-align:left;background:none;border:0;padding:0;flex:1}
+.product .primary{margin:0 16px 16px}
+.product img{display:block}
+.basket-open{color:inherit;border:1px solid currentColor;padding:7px 12px}
+.basket-line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding:15px 0;overflow-wrap:anywhere}
+.basket-line button{padding:5px 9px}
+.address{padding:0;border:none;min-width:0;margin:0}
+.address label{margin:5px 0}
+.address .hero-fields{grid-template-columns:1fr 1fr}
+.address .hero-fields div{min-width:0}
+body:has(.veil){overflow:hidden}

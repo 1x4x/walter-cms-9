@@ -1,0 +1,56 @@
+@inject OrderStore Orders
+<div class="veil"><article role="dialog" aria-label="Manage products">
+<section><h2>@(draft==null?"Manage products":existing?"Edit product":"Add product")</h2><div class="push"></div><button @onclick="Closed" aria-label="Close">✕</button></section>
+@if(draft is null){
+    <label>Shop currency</label>
+    <select @bind="Site.Currency" @bind:after="Notify">
+        @foreach(var code in new[]{"SEK","EUR","USD","GBP","NOK","DKK"}){<option>@(code)</option>}
+    </select>
+    <p>Prices include delivery and applicable tax. Changing currency keeps the same amounts.</p>
+    <label class="hero-color"><input type="checkbox" @bind="Site.StripeEnabled" @bind:after="Notify" disabled="@(!Orders.Ready&&!Site.StripeEnabled)"/> Enable Stripe payments</label>
+    <p>@(!Orders.Ready?"Configure Stripe keys and the public URL on the server to enable checkout.":Orders.TestMode?"Stripe test mode":"Stripe live mode")</p>
+    @if(!Site.StripeEnabled){<p>Customers place orders without online payment. Arrange payment and shipping in Orders.</p>}
+    @foreach(var item in Site.Products){
+        <div class="line">
+            <button title="Edit product" @onclick="()=>Edit(item)">@item.Name</button>
+            <span>@item.Price.ToString("0.00")</span>
+            <button class="remove-logo" @onclick="()=>Delete(item)">@(remove==item.Id?"Confirm":"Delete")</button>
+        </div>
+    }
+    <footer><button @onclick="Closed">Done</button><button class="primary" @onclick="()=>Edit(null)">Add product</button></footer>
+}else{
+    <label for="product-name">Product name</label><input id="product-name" maxlength="120" @bind="draft.Name"/>
+    <label for="price">Price in @Site.Currency</label><input type="number" step="0.01" min="0.01" id="price" @bind="draft.Price"/>
+    <label for="category">Category</label><input id="category" @bind="draft.Category"/>
+    <label for="description">Description</label><textarea id="description" @bind="draft.Description"></textarea>
+    <label>Cover image</label><ImageGallery Images="Site.GalleryImages()" @bind-Selected="draft.Cover"/>
+    @if(draft.Cover!=""){<button @onclick='()=>draft.Cover=""'>Remove cover</button>}
+    @if(error!=""){<p role="alert">@error</p>}
+    <footer><button @onclick="()=>draft=null">Cancel</button><button class="primary" @onclick="Apply">Apply</button></footer>
+}
+</article></div>
+@code{
+    [Parameter,EditorRequired] public Site Site {get;set;}=default!;
+    [Parameter] public EventCallback Changed {get;set;}
+    [Parameter] public EventCallback Closed {get;set;}
+    Product? draft;
+    Guid? remove;
+    bool existing;
+    string error="";
+    Task Notify()=>Changed.InvokeAsync();
+    void Edit(Product? item){remove=null;existing=item!=null;draft=item==null?new():item with {};error="";}
+    async Task Apply(){
+        if(draft==null)return;
+        draft.Name=draft.Name.Trim();draft.Category=draft.Category.Trim();
+        if(draft.Name==""||draft.Price is <=0 or >999999.99m||decimal.Round(draft.Price,2)!=draft.Price){
+            error="Enter a product name and a positive price with at most two decimal places.";return;
+        }
+        if(existing)Site.Products[Site.Products.FindIndex(p=>p.Id==draft.Id)]=draft;
+        else Site.Products.Add(draft);
+        draft=null;await Notify();
+    }
+    async Task Delete(Product p){
+        if(remove!=p.Id){remove=p.Id;return;}
+        Site.Products.Remove(p);remove=null;await Notify();
+    }
+}

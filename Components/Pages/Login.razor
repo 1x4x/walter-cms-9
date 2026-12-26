@@ -1,0 +1,12 @@
+@page "/login"
+<div class="shop-page">
+    <h2>Admin sign in</h2>
+    <form method="post" action="/admin/signin">
+        <AntiforgeryToken/>
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" required autocomplete="current-password"/>
+        <button class="primary">Sign in</button>
+    </form>
+    @if(Failed!=null){<p role="alert">Sign-in failed. Check your password and HTTPS connection.</p>}
+</div>
+@code{[SupplyParameterFromQuery(Name="failed")] public string? Failed {get;set;}}

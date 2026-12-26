@@ -1,0 +1,58 @@
+@page "/admin/orders"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inject OrderStore Orders
+@inject IConfiguration Config
+<PageTitle>Orders · Walter</PageTitle>
+<div class="shop-page">
+    <section><a href="/">← Page builder</a><div class="push"></div>
+    @if(!string.IsNullOrEmpty(Config["Admin:Password"])){
+        <form action="/admin/signout" method="post"><AntiforgeryToken/><button>Sign out</button></form>
+    }</section>
+    <section><h2>Orders (@orders.Count)</h2><div class="push"></div><button @onclick="Load">Refresh</button></section>
+    <p>Manual orders require payment arrangements with the customer. Only ship Stripe orders marked paid.</p>
+    <p>Changing a shipping status does not issue a refund or contact the carrier.</p>
+    @if(orders.Count==0){<p>No orders yet.</p>}
+    @foreach(var order in orders){
+        <details @key="order.Id" class="order">
+            <summary>#@order.Number · @order.Address.Name · @order.Total.ToString("0.00") @order.Currency · @(order.TestPayment?"TEST • Stripe":order.Payment=="Manual"||order.SessionId=="" && order.Payment=="Paid"?"Offline":"Stripe") @order.Payment · @order.Shipping</summary>
+            <p>@order.Created.ToString("u")</p>
+            <h3>Delivery address</h3>
+            <div>@order.Address.Name<br/>@order.Address.Street<br/>@order.Address.PostalCode @order.Address.City<br/>@order.Address.Country<br/>@order.Address.Email</div>
+            <hr/>
+            @foreach(var line in order.Lines){
+                <div class="line"><span>@line.Quantity × @line.Name</span><span>@((line.Quantity*line.Price).ToString("0.00")) @order.Currency</span></div>
+            }
+            @if(order.CanShip){
+                var draft=edits[order.Id];
+                <label>Fulfillment status</label>
+                <select @bind="draft.State">
+                    @foreach(var state in new[]{"New","Processing","Shipped","Delivered","Cancelled"}){<option>@state</option>}
+                </select>
+                <label>Carrier and tracking number</label><input @bind="draft.Tracking"/>
+                @if(order.Payment=="Manual"){<label class="hero-color"><input type="checkbox" @bind="draft.Received"/> Manual payment received</label>}
+                <button class="primary" @onclick="()=>SaveOrder(order,draft)">Update order</button>
+            }else{<p>Fulfillment is disabled for test orders and unconfirmed Stripe payments.</p>}
+        </details>
+    }
+    <p role="status">@status</p>
+</div>
+@code {
+    class Draft(Purchase order){
+        public string State=order.Shipping,Tracking=order.Tracking;
+        public bool Received;
+    }
+    List<Purchase> orders=[];
+    Dictionary<Guid,Draft> edits=[];
+    string status="";
+    protected override void OnInitialized()=>Load();
+    void Load(){
+        orders=Orders.List();
+        edits=orders.ToDictionary(o=>o.Id,o=>new Draft(o));
+    }
+    void SaveOrder(Purchase o,Draft draft){
+        Orders.Update(o.Id,draft.State,draft.Tracking,draft.Received);
+        orders=Orders.List();
+        foreach(var item in orders) edits.TryAdd(item.Id,new Draft(item));
+        status=$"Order #{o.Number} updated.";
+    }
+}

@@ -1,0 +1,60 @@
+@inject IJSRuntime JS
+<div class="portfolio">
+    <h2>Products</h2>
+    @if(Site.Products.Count==0){
+        @if(Editing){<button class="add" @onclick:stopPropagation @onclick="Manage">+ Add product</button>}
+        else{<p>No products available.</p>}
+    }
+    @if(Categories.Any()){
+        <div class="project-filters" @onclick:stopPropagation>
+            <button aria-pressed="@(filter==null?"true":"false")" @onclick="()=>filter=null">All products</button>
+            @foreach(var category in Categories){
+                <button aria-pressed="@(filter==category?"true":"false")" @onclick="()=>filter=category">@category</button>
+            }
+        </div>
+    }
+    <div class="project-grid">
+        @foreach(var p in Site.Products.Where(p=>filter==null||p.Category==filter)){
+            <div class="project-card product">
+                <button class="product-details" @onclick:stopPropagation @onclick="()=>Show(p)">
+                    @if(p.Cover!=""){<img src="@Site.ImageSource(p.Cover)" draggable="false" alt=""/>}
+                    <span class="project-copy"><span class="project-name">@p.Name</span>
+                    <span>@p.Price.ToString("0.00") @Site.Currency</span></span>
+                </button>
+                <button class="primary" @onclick:stopPropagation @onclick="()=>Add.InvokeAsync(p)">Add to basket</button>
+            </div>
+        }
+    </div>
+</div>
+<dialog @ref="dialog" class="project-dialog" aria-label="@selected?.Name" @onclick:stopPropagation @onclick="Dismiss">
+    @if(selected is {} item){
+        <div class="project-info" @onclick:stopPropagation>
+            <section><h2>@item.Name</h2><div class="push"></div><button aria-label="Close" @onclick="Dismiss">✕</button></section>
+            @if(item.Cover!=""){<img class="banner-preview" src="@Site.ImageSource(item.Cover)" alt=""/>}
+            <div class="copy">@item.Description</div>
+            <footer>@item.Price.ToString("0.00") @Site.Currency
+            <button class="primary" @onclick="async ()=>{await Dismiss();await Add.InvokeAsync(item);}">Add to basket</button></footer>
+        </div>
+    }
+</dialog>
+@code{
+    ElementReference dialog;
+    bool opening;
+    void Show(Product product){selected=product;opening=true;}
+    protected override async Task OnAfterRenderAsync(bool firstRender){
+        if(!opening)return;
+        opening=false;
+        await JS.InvokeVoidAsync("projectDialog",dialog,true);
+    }
+    async Task Dismiss()=>await JS.InvokeVoidAsync("projectDialog",dialog,false);
+    [Parameter,EditorRequired] public Site Site {get;set;}=default!;
+    [Parameter] public bool Editing {get;set;}
+    [Parameter] public EventCallback Manage {get;set;}
+    [Parameter] public EventCallback<Product> Add {get;set;}
+    string? filter;
+    Product? selected;
+    IEnumerable<string> Categories=>Site.Products.Select(p=>p.Category).Where(x=>x!="").Distinct().Order();
+    protected override void OnParametersSet(){
+        if(filter!=null&&!Categories.Contains(filter))filter=null;
+    }
+}

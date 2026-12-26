@@ -5,6 +5,13 @@ public partial class Home{
     [Parameter] public string? Slug {get;set;}
     Site site=null!;
     Sheet? page;
+    Basket? basket;
+    int basketCount;
+    bool productsOpen;
+    async Task AddProduct(Product item){
+        if(Editing)productsOpen=true;
+        else if(basket!=null)await basket.Add(item);
+    }
     bool preview,mobile,logoOpen,projectsOpen;
     bool HasLogo => site.Image!="" || site.Logo!="";
     bool Editing=>Slug==null&&!preview;
@@ -19,12 +26,12 @@ public partial class Home{
     HeroContent hero=new();
     Block? picked,editing;
     static readonly string[] Colors=["Text","Background","Border"],Layouts=["Small / Big","Big / Small","Three equal","One column"];
-    static readonly (string,string)[] Parts=[("Home","house"),("About","user"),("Experience","briefcase"),("Contact","envelope"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Table","table"),("Image","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
+    static readonly (string,string)[] Parts=[("Home","house"),("About","user"),("Experience","briefcase"),("Contact","envelope"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Products","shopping-bag"),("Table","table"),("Image","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
     protected override void OnParametersSet(){
         site=Db.Read();
         if(Slug==null)site.ImportImages();
         page=Slug==null?site.Pages.First():site.Pages.Find(p=>p.Path=="/p/"+Slug);
-        Close();projectsOpen=false;logoOpen=false;preview=false;Clear();
+        Close();productsOpen=false;projectsOpen=false;logoOpen=false;preview=false;Clear();
     }
     void Save(){
         try{status=Db.Save(site)?"Saved":"Another editor saved first. Reload to continue.";}
@@ -190,6 +197,7 @@ public partial class Home{
     void Delete(Block b,int col){page!.Rows[col].Remove(b);Clear();Dirty();}
     void ClickPart(int col,Block b){if(!Editing)return;if(picked!=null)Drop(col,b);else Edit(b,col);}
     void Edit(Block b,int col){
+        if(b.Kind=="Products"){productsOpen=true;return;}
         if(b.Kind=="Projects"){projectsOpen=true;return;}
         if(b.Kind is "Divider" or "Spacer")return;
         if(b.Kind=="Contact")contact=(b.Contact??new ContactContent()) with {};

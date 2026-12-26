@@ -17,7 +17,7 @@ dotnet run --launch-profile http
 Open the [editor](http://localhost:5216/) or view the [sample homepage](http://localhost:5216/p/home). The first launch includes Home, About, and Contact pages. No database setup is required.
 
 > [!IMPORTANT]
-> Keep the app on localhost. Anyone who can reach the editor can change the site. Add server-side authentication and editor permissions before exposing it to a network.
+> The default mode trusts direct localhost requests. Before allowing network or reverse proxy access, set a strong server-side `Admin__Password`, restart, and serve over HTTPS. Sign in at `/login` to access the builder and orders. Keep the Data folder private.
 
 ## Build a page
 
@@ -119,3 +119,30 @@ For Discord delivery, set the server environment variable `Contact__DiscordWebho
 Drag **About** into a page to add the two cards from the [portfolio About section](https://github.com/1x4x/walters-portfolio-csharp/blob/bb2e82035ffb408e956b96c8ef534312f3b7e0ac/Views/Home/Index.cshtml#L79-L118). Click either card to edit the heading, subtitle, card titles, biography, and checklist. Enter each paragraph or highlight on a separate line. Select **Use site accent** to match the site theme. The cards stack in narrow columns.
 
 ![About Me biography and highlights](docs/screenshots/about.png)
+
+## Products and orders
+
+1. Open **Manage products**. Choose the shop currency (SEK by default) and add a name, price, category, description and optional image for each product. The price is the final amount. Include any applicable tax and delivery costs. Changing the currency does not convert prices.
+2. Drag **Products** onto a page. All instances use the same catalog. Select **Save changes**. Preview lets you test the basket without creating an order.
+3. Open the saved visitor page, for example `/p/home`. Customers can filter categories, open product details, add products, change quantities and enter a delivery address. The basket stores IDs and quantities in the browser tab. Prices are checked on the server.
+4. Open **Orders** at `/admin/orders` and expand an order to see its items, delivery address and email. Refresh for new orders. Record manual payment, change fulfillment status and enter a carrier or tracking number. Customer correspondence, shipping labels, carrier bookings and refunds are handled separately.
+
+Orders are stored in `Data/Orders`, outside the public directory. Protect and back up the entire Data folder, including orders and contact messages. Use one app instance per folder. Do not mix editor versions.
+
+![Checkout with sample delivery details](docs/screenshots/checkout.png)
+
+### Payments
+
+Manual checkout is the default. It records an order without taking payment. The administrator arranges payment and delivery directly with the customer.
+
+For [Stripe Checkout](https://docs.stripe.com/checkout/fulfillment), start with test credentials. Set these environment variables on the server and restart the app. Never commit secrets.
+
+| Variable | Value |
+| --- | --- |
+| `Stripe__SecretKey` | Stripe secret API key for the desired mode |
+| `Stripe__WebhookSecret` | Signing secret for this webhook endpoint |
+| `Stripe__PublicUrl` | Public HTTPS origin without a path, or localhost in test mode |
+
+Register `/stripe/webhook` in Stripe for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, and `checkout.session.expired`. Use the Stripe CLI to forward these events for local testing. In **Manage products**, select **Enable Stripe payments** and save changes. Use a published visitor page for payment testing. Confirm webhook delivery before accepting live payments.
+
+The app creates a pending order before redirecting to Stripe. Only a verified paid session matching the order, currency and total can mark it paid. Test payments cannot be shipped. Abandoned orders may remain pending until Stripe marks them expired. A shipping cancellation does not reverse a payment.

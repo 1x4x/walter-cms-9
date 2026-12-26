@@ -1,4 +1,3 @@
-@page "/"
 @page "/p/{Slug}"
 @inject Store Db
 @inject ContactDelivery Delivery
@@ -15,6 +14,8 @@
 <button @onclick='()=>logoOpen=true'>@Icon("shapes") Logo</button>
 <button @onclick='()=>Open("Navigation")'>@Icon("menu") Navigation</button>
 <button @onclick="()=>projectsOpen=true">@Icon("projects") Manage projects</button>
+<button @onclick="()=>productsOpen=true">@Icon("shopping-bag") Manage products</button>
+<a class="order-link" href="/admin/orders" target="_blank" rel="noopener">@Icon("package") Orders</a>
 <div class="accent-setting">
     <label for="accent">Accent color</label>
     <input id="accent" type="color" value="@site.Accent" @oninput="e=>SetAccent(e.Value?.ToString())"/>
@@ -58,6 +59,9 @@
 <a class="@(l.Url==page.Path?"current":"")" href="@l.Url" @onclick:preventDefault="@(Slug==null && site.Pages.Any(p=>p.Path==l.Url))" @onclick="()=>Follow(l.Url)">@l.Title</a>
 }
 @if(Editing){<button title="Edit navigation" @onclick='()=>Open("Navigation")'>@Icon("pencil")</button>}
+@if(!Editing && (site.Products.Count>0 || basketCount>0)){
+<button class="basket-open" @onclick="()=>basket?.Show()">@Icon("shopping-bag") Basket (@basketCount)</button>
+}
 </nav>
 @Column(0)
 @if(page.Layout!=SingleColumn){
@@ -67,6 +71,12 @@
 }
 </div>
 </main>
+@if(!Editing){
+<Basket @ref="basket" Site="site" Preview="preview" CountChanged="n=>basketCount=n"/>
+}
+@if(productsOpen && Editing){
+<ProductEditor Site="site" Changed="Dirty" Closed="()=>productsOpen=false"/>
+}
 @if(projectsOpen){
 <ProjectEditor Site="site" Changed="Dirty" Closed="()=>projectsOpen=false"/>
 }
@@ -204,6 +214,9 @@ case "About":<PortfolioAbout Content="@(item.About??new AboutContent())"/>break;
 case "Experience":<ExperienceTimeline Content="@(item.Experience??new ExperienceContent())"/>break;
 case "Home":<PortfolioHome Content="@(item.Hero??new HeroContent())" Site="site" Page="page" Editing="Editing" Preview="preview" Follow="Follow"/>break;
 case "Banner":<div class="banner"><img draggable="false" src="@site.ImageSource(item.Url)" alt=""/><h1>@item.Text</h1><div>@item.Caption</div></div>break;
+case "Products":
+    <Products Site="site" Editing="Editing" Manage="()=>productsOpen=true" Add="AddProduct"/>
+    break;
 case "Projects":
     <ProjectList Site="site" CanEdit="Editing" Manage="()=>projectsOpen=true"/>
     break;
