@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Walter;
 
-public sealed record Product
+public sealed record Product : System.Text.Json.Serialization.IJsonOnDeserialized
 {
     public Guid Id {get;init;}=Guid.NewGuid();
     public string Name {get;set;}="";
@@ -17,8 +17,31 @@ public sealed record Product
     public decimal? PreviousLow {get;set;}
     public int SaleDays {get;set;}=14;
     public DateTimeOffset? SaleEndsUtc {get;set;}
-    public decimal PriceAt(DateTimeOffset now)=>
-        SaleEndsUtc>now && SalePrice is decimal sale && sale>0 && sale<Price ? sale : Price;
+    public List<Campaign> Campaigns {get;set;}=[];
+
+    void System.Text.Json.Serialization.IJsonOnDeserialized.OnDeserialized(){
+        // Preserve the original deadline of single-price sales from older sites.
+        if(SaleEndsUtc is {} end && SalePrice is decimal sale && SaleDays is >=1 and <=3650){
+            Campaigns.Add(new Campaign {Kind=DiscountKind.Price,Value=sale,Days=SaleDays,
+                StartUtc=end.UtcDateTime.AddDays(-SaleDays),PreviousLow=PreviousLow});
+            SalePrice=PreviousLow=null;
+            SaleEndsUtc=null;
+        }
+    }
+
+    public Campaign? ActiveAt(DateTimeOffset now){
+        Campaign? best=null;
+        var lowest=Price;
+        foreach(var offer in Campaigns){
+            if(!(offer.StartUtc<=now.UtcDateTime && now.UtcDateTime<offer.EndUtc()))continue;
+            var price=offer.Discounted(Price);
+            if(price>0 && price<lowest){best=offer;lowest=price;}
+        }
+        return best;
+    }
+    public decimal PriceAt(DateTimeOffset now)=>ActiveAt(now)?.Discounted(Price)??Price;
+    public bool Matches(Product? other)=>other!=null && Campaigns.SequenceEqual(other.Campaigns)
+        && (this with {Campaigns=other.Campaigns})==other;
 }
 public sealed record DeliveryAddress
 {
@@ -109,11 +132,11 @@ public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguratio
         var lines=new List<OrderLine>();
         foreach(var (key,qty) in basket){
             var product=site.Products.Find(p=>p.Id==key);
-            if(product==null || product!=displayed.Products.Find(p=>p.Id==key) || product.Price<=0)
+            if(product==null || !product.Matches(displayed.Products.Find(p=>p.Id==key)) || product.Price<=0)
                 throw new InvalidOperationException(changed);
             var line=OrderLine.From(product,qty,site,shop,now);
             if(line.Price!=product.PriceAt(quotedAt))
-                throw new InvalidOperationException("A sale ended. Review the updated total before checking out again.");
+                throw new InvalidOperationException("A campaign price changed. Review the updated total before checking out again.");
             if(line.VatRate is <0 or >100 || line.VatRate!=(product.VatRate??displayed.EffectiveVat(shop)))
                 throw new InvalidOperationException(changed);
             lines.Add(line);

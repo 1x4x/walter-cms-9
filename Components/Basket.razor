@@ -15,9 +15,20 @@
     var lines=Items.Select(p=>OrderLine.From(p,cart.Quantities[p.Id],Catalog,Kind,now)).ToList();
     @foreach(var item in Items){
         var qty=cart.Quantities[item.Id];
-        <div class="basket-line @(Kind==Shop.Products?"":"dish-line")" @key="item.Id">
-            <div class="basket-item">@item.Name<br/>
-            @if(Kind!=Shop.Products){<small>@item.Ingredients</small><br/>}<small>@qty × <PriceTag Item="item" Currency="@Catalog.Currency" Expired="Reprice"/></small></div>
+        var cover=Site.ImageSource(item.Cover);
+        <div class="basket-line" @key="item.Id">
+            <div class="basket-thumb" aria-hidden="true">
+                @if(!string.IsNullOrWhiteSpace(cover) && !failedImages.Contains(cover)){
+                    <img src="@cover" alt="" @onerror="()=>failedImages.Add(cover)"/>
+                }else{
+                    <svg><use href="@($"/icons.svg#{Kind.Icon()}")"/></svg>
+                }
+            </div>
+            <div class="basket-item">
+                @item.Name<br/>
+                @if(Kind!=Shop.Products){<IngredientTags Text="@item.Ingredients"/>}
+                <small>@qty × <PriceTag Item="item" Currency="@Catalog.Currency" PriceChanged="Reprice"/></small>
+            </div>
             @if(!checkout){
                 <div class="qty">
                     <button aria-label="Decrease quantity" disabled="@(qty<=1)" @onclick="()=>Change(item,-1)">−</button>
@@ -65,6 +76,7 @@
         public Guid Id {get;set;}=Guid.NewGuid();
         public Dictionary<Guid,int> Quantities {get;set;}=[];
     }
+    readonly HashSet<string> failedImages=[];
     Cart cart=new();
     DeliveryAddress address=new();
     bool open,checkout,busy;
@@ -97,7 +109,7 @@
     void Reprice(){
         if(busy)return;
         checkout=false;
-        error="A sale ended. Please review the updated total.";
+        error="A campaign price changed. Please review the updated total.";
     }
     int reset;
     async Task SetQuantity(Product item,ChangeEventArgs e){

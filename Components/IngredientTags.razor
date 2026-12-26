@@ -1,0 +1,10 @@
+@if(!string.IsNullOrWhiteSpace(Text)){
+    <span class="ingredients" role="list" aria-label="Ingredients">
+        @foreach(var ingredient in Text.Split([',',';','\r','\n'],StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)){
+            <span role="listitem">@ingredient</span>
+        }
+    </span>
+}
+@code {
+    [Parameter] public string? Text {get;set;}
+}

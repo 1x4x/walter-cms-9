@@ -1,10 +1,11 @@
 @implements IDisposable
-@if(Item.PriceAt(now)<Item.Price && Item.SaleEndsUtc is {} end){
-    var left=TimeSpan.FromSeconds(Math.Ceiling((end-now).TotalSeconds));
-    <span class="sale-tag">
-        <span class="sale-pair"><s>@Item.Price.ToString("0.00")</s> <strong>@Item.SalePrice?.ToString("0.00") @Currency</strong></span>
-        @if(Item.PreviousLow is decimal low){<small>30-day low @low.ToString("0.00") @Currency</small>}
-        <small role="timer" title="@end.UtcDateTime.ToString("u")">Ends in @(left.Days)d @left.ToString(@"hh\:mm\:ss")</small>
+@if(Item.ActiveAt(now) is {} offer && offer.EndUtc() is DateTime end){
+    var left=TimeSpan.FromSeconds(Math.Ceiling((end-now.UtcDateTime).TotalSeconds));
+    <span class="sale-tag" data-offer="@offer.Kind">
+        <span class="offer-label">@offer.Label(Currency)</span>
+        <span class="sale-pair"><s>@Item.Price.ToString("0.00")</s> <strong>@offer.Discounted(Item.Price).ToString("0.00") @Currency</strong></span>
+        @if(offer.PreviousLow is decimal low){<small>30-day low @low.ToString("0.00") @Currency</small>}
+        <small role="timer" title="@end.ToString("u")">Ends in @(left.Days)d @left.ToString(@"hh\:mm\:ss")</small>
     </span>
 }else{
     <text>@Item.Price.ToString("0.00") @Currency</text>
@@ -12,23 +13,25 @@
 @code {
     [Parameter,EditorRequired] public Product Item {get;set;}=default!;
     [Parameter,EditorRequired] public string Currency {get;set;}="";
-    [Parameter] public EventCallback Expired {get;set;}
+    [Parameter] public EventCallback PriceChanged {get;set;}
     DateTimeOffset now;
     PeriodicTimer? timer;
     protected override void OnParametersSet()=>now=DateTimeOffset.UtcNow;
+    bool HasCampaigns()=>Item.Campaigns.Any(c=>c.EndUtc()>now.UtcDateTime);
     protected override async Task OnAfterRenderAsync(bool firstRender){
-        if(timer!=null || Item.PriceAt(now)==Item.Price)return;
+        if(timer!=null || !HasCampaigns())return;
         using var clock=new PeriodicTimer(TimeSpan.FromSeconds(1));
         timer=clock;
         while(await clock.WaitForNextTickAsync()){
+            var old=Item.ActiveAt(now);
             now=DateTimeOffset.UtcNow;
-            StateHasChanged();
-            if(Item.PriceAt(now)==Item.Price){
-                timer=null;
-                await Expired.InvokeAsync();
-                break;
-            }
+            var active=Item.ActiveAt(now);
+            if(old!=null || active!=null)StateHasChanged();
+            if(old?.Discounted(Item.Price)!=active?.Discounted(Item.Price))
+                await PriceChanged.InvokeAsync();
+            if(!HasCampaigns())break;
         }
+        timer=null;
     }
     public void Dispose()=>timer?.Dispose();
 }

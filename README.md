@@ -192,3 +192,11 @@ Use the quantity field or plus and minus buttons to choose 1–99 units per item
 Prices include VAT. For each rate the basket calculates the VAT portion as gross × rate / (100 + rate), rounded to two decimals. The breakdown does not increase the checkout total. New orders retain the rate on each line. Older orders without saved rates keep their original totals.
 
 ![Food basket with seven pizzas and included VAT](docs/screenshots/basket.png)
+
+### Timed campaigns
+
+Edit an item in Products, Catering or Food and select **+ Add campaign**. The first suggestion is 10 units of the catalog currency off for seven days. Choose an amount off (amber), a percentage off (purple), or a special unit price (pink). Each active offer has a label, the regular and discounted prices, and a countdown.
+
+Leave the start blank to begin when you click **Apply**, or enter a start date and time in UTC. Set the duration in days and enter the previous 30-day low manually if needed. Add more campaigns to the same item to schedule future offers. Use **Save changes** to publish. Removing a campaign and saving ends it.
+
+Overlapping offers use the lowest active unit price without stacking. The next eligible offer takes over automatically. If the price changes during checkout, customers must review the revised total before placing an order. Existing orders retain their recorded prices.

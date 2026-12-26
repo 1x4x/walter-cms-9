@@ -25,7 +25,7 @@
             <hr/>
             @foreach(var line in order.Lines){
                 <div class="line"><span>@line.Quantity × @line.Name
-                @if(!string.IsNullOrEmpty(line.Ingredients)){<br/><small>Ingredients: @line.Ingredients</small>}
+                <IngredientTags Text="@line.Ingredients"/>
                 </span><span>@((line.Quantity*line.Price).ToString("0.00")) @order.Currency</span></div>
             }
             <PriceSummary Lines="order.Lines" Currency="@order.Currency"/>

@@ -10,10 +10,10 @@
     }
     @if(Categories.Any()){
         <div class="project-filters" @onclick:stopPropagation>
-            <button aria-pressed="@(filter==null?"true":"false")" @onclick="()=>filter=null">All products</button>
             @foreach(var category in Categories){
                 <button aria-pressed="@(filter==category?"true":"false")" @onclick="()=>filter=category">@category</button>
             }
+            <button aria-pressed="@(filter==null?"true":"false")" @onclick="()=>filter=null">All products</button>
         </div>
     }
     <div class="project-grid @(Kind==Shop.Products?"":"dish-grid")">
@@ -30,7 +30,7 @@
                                 <span class="project-name">@p.Name</span>
                                 <span class="dish-price"><PriceTag Item="p" Currency="@Catalog.Currency"/></span>
                             </span>
-                            <span class="ingredients">@p.Ingredients</span>
+                            <IngredientTags Text="@p.Ingredients"/>
                         }
                     </span>
                 </button>
@@ -47,7 +47,7 @@
             <button aria-label="Close" @onclick="Dismiss">✕</button></section>
             @if(item.Cover!=""){<img class="banner-preview" src="@Site.ImageSource(item.Cover)" alt=""/>}
             <div class="copy">@item.Description</div>
-            @if(Kind!=Shop.Products){<div class="copy ingredients">@item.Ingredients</div>}
+            @if(Kind!=Shop.Products){<IngredientTags Text="@item.Ingredients"/>}
             <footer>@if(Kind==Shop.Products){<span><PriceTag Item="item" Currency="@Catalog.Currency"/></span>}
             <button class="primary" @onclick="async ()=>{await Dismiss();await Add.InvokeAsync(item);}">@(Kind==Shop.Products?"Add to basket":"Add to "+Kind+" basket")</button></footer>
         </div>
@@ -73,10 +73,13 @@
     [Parameter] public EventCallback Configure {get;set;}
     List<Product> visible=[];
     string? filter;
+    Block? currentPart;
     Product? selected;
     IEnumerable<string> Categories=>visible.Select(p=>p.Category).Where(x=>x!="").Distinct().Order();
     protected override void OnParametersSet(){
         visible=Catalog.Products.Where(p=>Part.ProductIds?.Contains(p.Id)??true).ToList();
-        if(filter!=null&&!Categories.Contains(filter))filter=null;
+        if(currentPart!=Part || (filter!=null && !Categories.Contains(filter)))
+            filter=Categories.FirstOrDefault();
+        currentPart=Part;
     }
 }
