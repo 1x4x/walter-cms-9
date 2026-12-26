@@ -13,6 +13,12 @@ public sealed record Product
     public string Cover {get;set;}="";
     public decimal? VatRate {get;set;}
     public decimal Price {get;set;}
+    public decimal? SalePrice {get;set;}
+    public decimal? PreviousLow {get;set;}
+    public int SaleDays {get;set;}=14;
+    public DateTimeOffset? SaleEndsUtc {get;set;}
+    public decimal PriceAt(DateTimeOffset now)=>
+        SaleEndsUtc>now && SalePrice is decimal sale && sale>0 && sale<Price ? sale : Price;
 }
 public sealed record DeliveryAddress
 {
@@ -27,8 +33,8 @@ public sealed record DeliveryAddress
 }
 public record OrderLine(Guid Id,string Name,decimal Price,int Quantity,string? Ingredients=null,decimal? VatRate=null)
 {
-    public static OrderLine From(Product p,int qty,Catalog catalog,Shop shop)=>
-        new(p.Id,p.Name,p.Price,qty,shop==Shop.Products?null:p.Ingredients,p.VatRate??catalog.EffectiveVat(shop));
+    public static OrderLine From(Product p,int qty,Catalog catalog,Shop shop,DateTimeOffset now)=>
+        new(p.Id,p.Name,p.PriceAt(now),qty,shop==Shop.Products?null:p.Ingredients,p.VatRate??catalog.EffectiveVat(shop));
 }
 public record Purchase(Guid Id,DateTimeOffset Created,DeliveryAddress Address,List<OrderLine> Lines,string Currency,string Payment)
 {
@@ -91,7 +97,7 @@ public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguratio
     public bool TestMode=>Secret.StartsWith("sk_test_");
     SessionService Sessions=>new(new Stripe.StripeClient(Secret));
 
-    public async Task<Purchase> Place(Shop shop,Guid id,Catalog displayed,Dictionary<Guid,int> basket,DeliveryAddress address,string path){
+    public async Task<Purchase> Place(Shop shop,Guid id,Catalog displayed,Dictionary<Guid,int> basket,DeliveryAddress address,string path,DateTimeOffset quotedAt){
         if(!address.Valid || basket.Count is 0 or >100 || basket.Values.Any(q=>q is <1 or >99))
             throw new InvalidOperationException("Check your address, email and product quantities.");
         var saved=store.Read();
@@ -99,12 +105,15 @@ public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguratio
         const string changed="The shop changed. Reload the page and review your basket.";
         if(site.StripeEnabled!=displayed.StripeEnabled || site.Currency!=displayed.Currency || !saved.Pages.Any(p=>p.Path==path))
             throw new InvalidOperationException(changed);
+        var now=DateTimeOffset.UtcNow;
         var lines=new List<OrderLine>();
         foreach(var (key,qty) in basket){
             var product=site.Products.Find(p=>p.Id==key);
             if(product==null || product!=displayed.Products.Find(p=>p.Id==key) || product.Price<=0)
                 throw new InvalidOperationException(changed);
-            var line=OrderLine.From(product,qty,site,shop);
+            var line=OrderLine.From(product,qty,site,shop,now);
+            if(line.Price!=product.PriceAt(quotedAt))
+                throw new InvalidOperationException("A sale ended. Review the updated total before checking out again.");
             if(line.VatRate is <0 or >100 || line.VatRate!=(product.VatRate??displayed.EffectiveVat(shop)))
                 throw new InvalidOperationException(changed);
             lines.Add(line);

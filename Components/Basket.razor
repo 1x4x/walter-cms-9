@@ -11,11 +11,13 @@
 }else if(Items.Count==0){
     <p>Your basket is empty.</p>
 }else{
+    var now=DateTimeOffset.UtcNow;
+    var lines=Items.Select(p=>OrderLine.From(p,cart.Quantities[p.Id],Catalog,Kind,now)).ToList();
     @foreach(var item in Items){
         var qty=cart.Quantities[item.Id];
         <div class="basket-line @(Kind==Shop.Products?"":"dish-line")" @key="item.Id">
             <div class="basket-item">@item.Name<br/>
-            @if(Kind!=Shop.Products){<small>@item.Ingredients</small><br/>}<small>@qty × @Money(item.Price)</small></div>
+            @if(Kind!=Shop.Products){<small>@item.Ingredients</small><br/>}<small>@qty × <PriceTag Item="item" Currency="@Catalog.Currency" Expired="Reprice"/></small></div>
             @if(!checkout){
                 <div class="qty">
                     <button aria-label="Decrease quantity" disabled="@(qty<=1)" @onclick="()=>Change(item,-1)">−</button>
@@ -24,10 +26,10 @@
                     <button aria-label="Remove item" @onclick="()=>Change(item,-qty)">×</button>
                 </div>
             }
-            <span>@Money(qty*item.Price)</span>
+            <span>@Money(qty*item.PriceAt(now))</span>
         </div>
     }
-    <PriceSummary Lines="SummaryLines" Currency="@Catalog.Currency"/>
+    <PriceSummary Lines="lines" Currency="@Catalog.Currency"/>
     @if(checkout){
         <h3>Delivery address</h3>
         <form @onsubmit="Submit" @onsubmit:preventDefault>
@@ -46,7 +48,7 @@
             </fieldset>
         </form>
     }else{
-        <footer><button @onclick="Close">Continue shopping</button><button class="primary" @onclick="()=>checkout=true">Checkout</button></footer>
+        <footer><button @onclick="Close">Continue shopping</button><button class="primary" @onclick="()=>{quotedAt=now;checkout=true;error=string.Empty;}">Checkout</button></footer>
     }
 }
 @if(error!=""){<p role="alert" class="danger">@error</p>}
@@ -91,7 +93,12 @@
     public void Show(){open=true;checkout=false;number=error="";StateHasChanged();}
     void Close(){open=false;error=number="";}
     public async Task Add(Product product){if(busy)return;Show();await Change(product,1);}
-    List<OrderLine> SummaryLines=>Items.Select(p=>OrderLine.From(p,cart.Quantities[p.Id],Catalog,Kind)).ToList();
+    DateTimeOffset quotedAt;
+    void Reprice(){
+        if(busy)return;
+        checkout=false;
+        error="A sale ended. Please review the updated total.";
+    }
     int reset;
     async Task SetQuantity(Product item,ChangeEventArgs e){
         if(!int.TryParse(e.Value?.ToString(),out var quantity)||quantity is <1 or >99){
@@ -110,11 +117,11 @@
         if(Preview){error="Preview only. No order was placed.";return;}
         busy=true;error="";
         try{
-            var order=await Orders.Place(Kind,cart.Id,Catalog,cart.Quantities,address,new Uri(Nav.Uri).AbsolutePath);
+            var order=await Orders.Place(Kind,cart.Id,Catalog,cart.Quantities,address,new Uri(Nav.Uri).AbsolutePath,quotedAt);
             if(order.Payment=="Pending"){Nav.NavigateTo(order.CheckoutUrl,true);return;}
             number=order.Number;cart=new();address=new();await Persist();
         }
-        catch(InvalidOperationException ex){error=ex.Message;}
+        catch(InvalidOperationException ex){checkout=false;error=ex.Message;}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or Stripe.StripeException or HttpRequestException or TaskCanceledException){
             error="Checkout could not finish. Please retry or contact the shop.";
         }

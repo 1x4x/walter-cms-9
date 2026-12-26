@@ -24,11 +24,11 @@
                     <span class="project-copy">
                         @if(Kind==Shop.Products){
                             <span class="project-name">@p.Name</span>
-                            <span>@p.Price.ToString("0.00") @Catalog.Currency</span>
+                            <span><PriceTag Item="p" Currency="@Catalog.Currency"/></span>
                         }else{
                             <span class="dish-heading">
                                 <span class="project-name">@p.Name</span>
-                                <span class="dish-price">@p.Price.ToString("0.00") @Catalog.Currency</span>
+                                <span class="dish-price"><PriceTag Item="p" Currency="@Catalog.Currency"/></span>
                             </span>
                             <span class="ingredients">@p.Ingredients</span>
                         }
@@ -43,12 +43,12 @@
     @if(selected is {} item){
         <div class="project-info" @onclick:stopPropagation>
             <section><h2>@item.Name</h2><div class="push"></div>
-            @if(Kind!=Shop.Products){<span class="dish-price">@item.Price.ToString("0.00") @Catalog.Currency</span>}
+            @if(Kind!=Shop.Products){<span class="dish-price"><PriceTag Item="item" Currency="@Catalog.Currency"/></span>}
             <button aria-label="Close" @onclick="Dismiss">✕</button></section>
             @if(item.Cover!=""){<img class="banner-preview" src="@Site.ImageSource(item.Cover)" alt=""/>}
             <div class="copy">@item.Description</div>
             @if(Kind!=Shop.Products){<div class="copy ingredients">@item.Ingredients</div>}
-            <footer>@if(Kind==Shop.Products){<span>@item.Price.ToString("0.00") @Catalog.Currency</span>}
+            <footer>@if(Kind==Shop.Products){<span><PriceTag Item="item" Currency="@Catalog.Currency"/></span>}
             <button class="primary" @onclick="async ()=>{await Dismiss();await Add.InvokeAsync(item);}">@(Kind==Shop.Products?"Add to basket":"Add to "+Kind+" basket")</button></footer>
         </div>
     }

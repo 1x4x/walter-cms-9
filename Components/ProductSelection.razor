@@ -29,7 +29,7 @@
                             <input type="checkbox" checked="@ids.Contains(product.Id)" @onchange="e=>Toggle(product.Id,e.Value is true)"/>
                             @if(product.Cover!=""){<img src="@Site.ImageSource(product.Cover)" alt=""/>}
                             <span>@product.Name<small>@product.Category</small></span>
-                            <span>@product.Price.ToString("0.00") @Catalog.Currency</span>
+                            <span><PriceTag Item="product" Currency="@Catalog.Currency"/></span>
                         </label>
                     }
                     @if(!Matches.Any()){<p>@(Catalog.Products.Count==0?"Add products to the catalog first.":"No matching products.")</p>}

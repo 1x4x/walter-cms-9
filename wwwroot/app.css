@@ -197,3 +197,10 @@ nav:has(.basket-open){gap:14px}
 .basket-line.dish-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
 .dish-line>span{grid-area:1/2;font-weight:600}
 .dish-line .qty{grid-column:1/-1}
+.dish-heading:has(.sale-tag),.project-info section:has(.sale-tag){flex-wrap:wrap}
+.sale-tag{display:inline-flex;flex-direction:column;gap:4px;font-size:14px;font-variant-numeric:tabular-nums;vertical-align:top}
+.sale-pair{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.sale-pair s{color:#afb6c5;font-weight:400}
+.sale-pair strong{color:var(--highlight);white-space:nowrap;font-size:16px}
+.sale-tag small{font-size:12px;color:#c5cad6;font-weight:400}
+.sale-tag [role=timer]{color:#ffcb83}
