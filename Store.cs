@@ -1,8 +1,11 @@
 using System.Text.Json;
 namespace Walter;
 
+public sealed record PortfolioProject(string Name, string Summary, string Details, string Cover, string Website, string Repository, string Tags);
+
 public record Link(string Title, string Url);
 public class Block(string kind, string text="", string url="", string caption=""){
+ public HeroContent? Hero {get;init;}
  public string Kind {get;}=kind;
  public string Text {get;}=text;
  public string Url {get;}=url;
@@ -20,6 +23,10 @@ public class Site
 {
     [System.Text.Json.Serialization.JsonPropertyName("Banners")]
     public List<ImageAsset> Library {get;set;}=[];
+    public IEnumerable<ImageAsset> GalleryImages() => Library
+        .Append(new ImageAsset("/peak.jpg","Mountain peak","/peak.jpg"))
+        .Append(new ImageAsset("/lake.jpg","Lakeside cabin","/lake.jpg"));
+
     public string ImageSource(string id) => Library.Find(b=>b.Id==id)?.Source ?? id;
 
     public string RememberImage(string source, string name)
@@ -52,6 +59,7 @@ public class Site
     public string Ink {get;set;}="#f5f7fa";
     public string Background {get;set;}="#16191e";
     public string Border {get;set;}="#34383f";
+    public List<PortfolioProject> Projects {get;set;}=[];
     public List<Link> Menu {get;set;}=[];
     public List<Sheet> Pages {get;set;}=[];
     public int Revision {get;set;}

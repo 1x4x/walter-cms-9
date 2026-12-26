@@ -1,0 +1,43 @@
+<div class="home-container">
+    <div class="hero-section @(Content.UseSiteAccent ? "custom" : "")">
+        <div class="hero-row">
+            <div class="intro">
+                <p class="hero-greeting">@Content.Greeting</p>
+                <h1 class="hero-name">@Content.Name</h1>
+                <h2 class="hero-title">@Content.Title</h2>
+                <p class="hero-description">@Content.Description</p>
+                <div class="hero-actions">
+                    <a class="btn-accent" href="@Href(Work)" @onclick:preventDefault="Prevent(Work)" @onclick="()=>Navigate(Work)">View My Work</a>
+                    <a class="btn-outline-light" href="@Href(Contact)" @onclick:preventDefault="Prevent(Contact)" @onclick="()=>Navigate(Contact)">Get In Touch</a>
+                </div>
+                <div class="hero-stats">
+                    @for(int i=0;i<3;i++){
+                        <div class="stat-item">
+                            <span class="stat-number">@Content.Values[i]</span>
+                            <span class="stat-label">@Content.Labels[i]</span>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="portrait"><img draggable="false" src="@Site.ImageSource(Content.Portrait)" alt="@Content.Name"/></div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public HeroContent Content {get;set;}=default!;
+    [Parameter, EditorRequired] public Site Site {get;set;}=default!;
+    [Parameter, EditorRequired] public Sheet Page {get;set;}=default!;
+    [Parameter] public bool Editing {get;set;}
+    [Parameter] public bool Preview {get;set;}
+    [Parameter] public EventCallback<string> Follow {get;set;}
+
+    static bool HasProjects(Sheet p)=>p.Rows.Any(row=>row.Any(b=>b.Kind=="Projects"));
+    string Work => Content.Work!="" ? Content.Work : HasProjects(Page) ? "#projects" :
+        Site.Pages.Find(HasProjects)?.Path ?? "https://github.com/1x4x";
+    string Contact => Content.Contact!="" ? Content.Contact :
+        Site.Pages.Find(p=>p.Path=="/p/contact" || p.Title.Equals("Contact",StringComparison.OrdinalIgnoreCase))?.Path ?? "#contact";
+    string Href(string url)=> url.StartsWith('#') ? (Editing || Preview ? "/" : Page.Path) + url : url;
+    bool Prevent(string url)=>Editing || (Preview && Site.Pages.Any(p=>p.Path==url));
+    Task Navigate(string url)=>Preview && !Editing ? Follow.InvokeAsync(url) : Task.CompletedTask;
+}

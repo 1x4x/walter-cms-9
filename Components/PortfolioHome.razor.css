@@ -1,0 +1,164 @@
+.home-container{container-type:inline-size}
+.hero-section{
+    --bg-primary:#0f1117;
+    --text-primary:#f0f0f5;
+    --text-secondary:#a0a3b1;
+    --text-muted:#6b6f80;
+    --border-color:#2a2d37;
+    --accent:#4f8cff;
+    --accent-hover:#6ea0ff;
+    --accent-glow:rgba(79,140,255,.15);
+    --radius-md:10px;
+    --transition-fast:.2s ease;
+    font:16px/1.7 PortfolioInter, "Segoe UI",sans-serif;
+}
+.hero-section.custom{
+    --accent:inherit;
+    --accent-hover:color-mix(in srgb,var(--accent),white 16%);
+    --accent-glow:color-mix(in srgb,var(--accent) 15%,transparent);
+}
+.custom .btn-accent{color:var(--ink);box-shadow:0 4px 15px var(--accent-glow)}
+.hero-row{display:flex;align-items:center;margin:auto;min-height:100vh;max-width:1320px;padding-block:32px}
+.intro,.portrait{padding-inline:12px;min-width:0}
+.intro{width:58.333333%}
+.portrait{width:41.666667%}
+.portrait img{display:block;width:min(480px,100%);aspect-ratio:1;object-fit:cover;border-radius:50%;border:10px solid #3333bb;outline:5px solid var(--accent)}
+.hero-name,.hero-title{letter-spacing:normal}
+.hero-title{line-height:1.2}
+.hero-actions a{line-height:1.5;text-align:center}
+.hero-section {
+    background: var(--bg-primary);
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 60%;
+    height: 120%;
+    background: radial-gradient(ellipse, var(--accent-glow), transparent 70%);
+    pointer-events: none;
+}
+
+.hero-greeting {
+    color: var(--accent);
+    font-size: 17.6px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.hero-name {
+    font-size: 72px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 8px;
+    color: var(--text-primary);
+}
+
+.hero-section .hero-title {
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+}
+
+.hero-description {
+    font-size: 17.6px;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    max-width: 560px;
+    margin-bottom: 32px;
+}
+
+.hero-actions {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 48px;
+    flex-wrap: wrap;
+}
+
+/* ---- Buttons ---- */
+.btn-accent {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 12px 32px;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: 16px;
+    transition: all var(--transition-fast);
+    box-shadow: 0 4px 15px rgba(79, 140, 255, 0.3);
+}
+
+.btn-accent:hover {
+    background: var(--accent-hover);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(79, 140, 255, 0.4);
+}
+
+.btn-outline-light {
+    border: 2px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 11.2px 32px;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: 16px;
+    background: transparent;
+    transition: all var(--transition-fast);
+}
+
+.btn-outline-light:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-glow);
+    transform: translateY(-2px);
+}
+
+/* ---- Hero Stats ---- */
+.hero-stats {
+    display: flex;
+    gap: 48px;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-number {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent);
+}
+
+.stat-label {
+    font-size: 13.6px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+@container(max-width:1399.98px){.hero-row{max-width:1140px}}
+@container(max-width:1199.98px){.hero-row{max-width:960px}}
+@container(max-width:991.98px){
+    .portrait{display:none}
+    .intro{width:100%}
+    .hero-row{max-width:720px}
+    .hero-name{font-size:48px}
+    .hero-section .hero-title{font-size:24px}
+    .hero-stats{gap:32px}
+}
+@container(max-width:767.98px){
+    .hero-row{max-width:540px}
+    .hero-name{font-size:40px}
+    .hero-section .hero-title{font-size:20px}
+    .hero-stats{flex-direction:column;gap:16px}
+    .stat-item{flex-direction:row;align-items:center;gap:12px}
+    .stat-number{font-size:24px}
+    .hero-actions{flex-direction:column}
+}

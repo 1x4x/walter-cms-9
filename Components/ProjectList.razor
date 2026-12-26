@@ -1,0 +1,97 @@
+@inject IJSRuntime JS
+<div class="portfolio">
+    <h2>Projects</h2>
+    @if (Site.Projects.Count == 0)
+    {
+        @if (CanEdit)
+        {
+            <button class="add" @onclick:stopPropagation @onclick="Manage">+ Add project</button>
+        }
+        else { <p>No projects yet.</p> }
+    }
+    @if (technologies.Length > 0)
+    {
+        <div class="project-filters" role="group" aria-label="Filter projects by technology" @onclick:stopPropagation>
+            <button type="button" aria-pressed="@(filter==null?"true":"false")" @onclick="()=>filter=null">All projects</button>
+            @foreach (var technology in technologies)
+            {
+                <button type="button" aria-pressed="@(Comparer.Equals(filter,technology)?"true":"false")"
+                        @onclick="()=>filter=technology">@technology</button>
+            }
+        </div>
+    }
+    <div class="project-grid">
+        @foreach (var project in VisibleProjects)
+        {
+            <button class="project-card" @onclick:stopPropagation @onclick="()=>Show(project)" aria-haspopup="dialog">
+                @if (project.Cover != "")
+                {
+                    <img src="@Site.ImageSource(project.Cover)" draggable="false" alt="" />
+                }
+                <span class="project-copy">
+                    <span class="project-name">@project.Name</span>
+                    @if (project.Summary!=""){<span>@project.Summary</span>}
+                </span>
+                <svg aria-hidden="true"><use href="/icons.svg#arrow-right"/></svg>
+            </button>
+        }
+    </div>
+</div>
+
+<dialog @ref="dialog" class="project-dialog" aria-label="@selected?.Name" @onclick:stopPropagation @onclick="Dismiss">
+    @if (selected is {} projectInfo)
+    {
+        <div @onclick:stopPropagation>
+            <form method="dialog"><button aria-label="Close project" autofocus>✕</button></form>
+            @if(projectInfo.Cover!=""){
+                <img src="@Site.ImageSource(projectInfo.Cover)" alt=""/>
+            }
+            <div class="project-info">
+                <h2>@projectInfo.Name</h2>
+                <div class="tags">
+                    @foreach(var tag in Tags(projectInfo).Distinct(Comparer)){
+                        <span>@tag</span>
+                    }
+                </div>
+                <div class="copy">@projectInfo.Summary</div>
+                <div class="copy">@projectInfo.Details</div>
+                <div class="project-links">
+                    @if(projectInfo.Website!=""){<a class="cta" target="_blank" rel="noopener noreferrer" href="@projectInfo.Website">Visit project ↗</a>}
+                    @if(projectInfo.Repository!=""){<a target="_blank" rel="noopener noreferrer" href="@projectInfo.Repository">Source code ↗</a>}
+                </div>
+            </div>
+        </div>
+    }
+</dialog>
+@code {
+    [Parameter, EditorRequired] public Site Site {get;set;}=default!;
+    [Parameter] public bool CanEdit {get;set;}
+    [Parameter] public EventCallback Manage {get;set;}
+    static readonly StringComparer Comparer = StringComparer.OrdinalIgnoreCase;
+    string[] technologies = [];
+    string? filter;
+
+    static string[] Tags(PortfolioProject project) =>
+        project.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    protected override void OnParametersSet()
+    {
+        technologies = Site.Projects.SelectMany(Tags).Distinct(Comparer).Order(Comparer).ToArray();
+        if (filter != null && !technologies.Contains(filter, Comparer)) filter = null;
+    }
+
+    IEnumerable<PortfolioProject> VisibleProjects => filter == null
+        ? Site.Projects
+        : Site.Projects.Where(project => Tags(project).Contains(filter, Comparer));
+
+    ElementReference dialog;
+    PortfolioProject? selected;
+    bool opening;
+    void Show(PortfolioProject project){selected=project; opening=true;}
+    protected override async Task OnAfterRenderAsync(bool firstRender){
+        if(!opening)return;
+        opening=false;
+        await JS.InvokeVoidAsync("projectDialog",dialog,true);
+    }
+    async Task Dismiss()=>await JS.InvokeVoidAsync("projectDialog",dialog,false);
+}

@@ -75,3 +75,25 @@ The first save imports existing embedded image and banner uploads into the libra
 ## Change the accent color
 
 Under **Website**, select **Accent color** to preview a new color on buttons, navigation indicators, editor highlights and the built-in mountain logo. Uploaded logos keep their original colors. Use the reset arrow to return to teal, then **Save changes** to persist your choice.
+
+## Projects
+
+Open **Website → Manage projects** to add, edit, reorder, or remove projects. Each entry supports a name, summary, full description, technologies, cover from the shared image library, and optional HTTPS links to a live site and source code.
+
+In **Add project** or **Edit project**, click a thumbnail in **Image library** to preview a cover. **Remove cover** leaves the upload available for reuse.
+
+Drag **Projects** to a column or full-width area. Cards appear side by side and wrap to fit the available space. All instances show the same collection. Removing the page part leaves the projects intact. Click **Save changes** to publish. Click a project to open its details without leaving the page. Press Escape, click outside, or use the close button to return to the list.
+
+### Filter projects by technology
+
+Enter comma-separated technologies such as `C#, Blazor, SQL` when adding or editing a project. Each Projects part starts on **All projects**, including projects without tags. Select a technology above the cards to show exact matches regardless of capitalization. Select **All projects** to clear the filter. Filtering does not change saved content.
+
+## Portfolio Home
+
+Drag **Home** from Page parts into the full-width area. This adds the [Home section from Walter’s portfolio](https://github.com/1x4x/walters-portfolio-csharp/blob/bb2e82035ffb408e956b96c8ef534312f3b7e0ac/Views/Home/Index.cshtml). Click it to edit the introduction, portrait, statistics and destinations. The default uses the original blue. Enable **Use site accent** to match your theme.
+
+![Portfolio Home with Walter’s introduction, statistics and circular image](docs/screenshots/home.png)
+
+The portrait is hidden below 992 pixels of available width. View My Work finds a Projects part on this page, then another page with Projects, then the 1x4x GitHub profile. Get In Touch uses the Contact page or the #contact anchor. Override either destination using a local path, HTTPS URL or anchor.
+
+The bundled Inter font is distributed under the [SIL Open Font License](wwwroot/inter-license.txt).

@@ -1,0 +1,109 @@
+<div class="veil">
+<article role="dialog" aria-label="Manage projects">
+    <section>
+        <h2>@(editing ? (index<0?"Add project":"Edit project") : "Manage projects")</h2>
+        <div class="push"></div>
+        <button aria-label="Close" @onclick="Closed">✕</button>
+    </section>
+    @if (editing)
+    {
+        <label for="project-name">Project name</label>
+        <input id="project-name" @bind="name" maxlength="120"/>
+        <label for="project-summary">Short description for the list</label>
+        <input id="project-summary" @bind="summary"/>
+        <label for="project-details">Project details</label>
+        <textarea id="project-details" @bind="details"></textarea>
+        <label for="project-tags">Technologies, separated by commas</label>
+        <input id="project-tags" @bind="tags" placeholder="C#, Blazor, JSON"/>
+        <label>Cover image</label>
+        @if (cover!="")
+        {
+            <img class="banner-preview" src="@Site.ImageSource(cover)" alt="Cover preview"/>
+            <button type="button" @onclick='()=>cover=""'>Remove cover</button>
+        }
+        <label>Image library</label>
+        <p>Choose an uploaded image or a sample cover.</p>
+        <ImageGallery Images="Site.GalleryImages()" @bind-Selected="cover"/>
+        <label for="project-url">Project URL (optional)</label>
+        <input id="project-url" @bind="website" placeholder="https://"/>
+        <label for="project-code">Source code URL (optional)</label>
+        <input id="project-code" @bind="repo" placeholder="https://github.com/"/>
+        @if (error!=""){<p class="danger" role="alert">@error</p>}
+        <footer>
+            <button @onclick="()=>editing=false">Cancel</button>
+            <button class="primary" @onclick="Apply">Apply</button>
+        </footer>
+    }
+    else if(removing)
+    {
+        <p>Remove @Site.Projects[index].Name from every Projects part?</p>
+        <footer>
+            <button @onclick="()=>removing=false">Cancel</button>
+            <button class="remove-logo" @onclick="Delete">Delete project</button>
+        </footer>
+    }
+    else
+    {
+        <p>Every Projects part shows this list. Save changes in the builder to publish edits.</p>
+        @for(int n=0;n<Site.Projects.Count;n++)
+        {
+            var i=n;
+            <div class="line">
+                <button title="Edit project" @onclick="()=>Edit(i)">@Site.Projects[i].Name</button>
+                <button title="Move up" disabled="@(i==0)" @onclick="()=>Move(i,i-1)">↑</button>
+                <button title="Move down" disabled="@(i==Site.Projects.Count-1)" @onclick="()=>Move(i,i+1)">↓</button>
+                <button title="Remove project" @onclick="()=>{index=i;removing=true;}"><svg><use href="/icons.svg#trash-2"/></svg></button>
+            </div>
+        }
+        <footer><button @onclick="Closed">Done</button><button class="primary" @onclick="()=>Edit(-1)">Add project</button></footer>
+    }
+</article>
+</div>
+
+@code {
+    [Parameter,EditorRequired] public Site Site {get;set;}=default!;
+    [Parameter] public EventCallback Changed {get;set;}
+    [Parameter] public EventCallback Closed {get;set;}
+    bool editing,removing;
+    int index;
+    string name="",summary="",details="",cover="",tags="",website="",repo="",error="";
+
+    protected override void OnInitialized(){
+        if(Site.Projects.Count==0) Edit(-1);
+    }
+
+    void Edit(int i){
+        index=i;
+        editing=true;
+        error="";
+        var project=i<0 ? new PortfolioProject("","","","","","","") : Site.Projects[i];
+        (name,summary,details,cover,website,repo,tags)=project;
+    }
+
+    static bool ValidLink(string value)=>value=="" ||
+        (Uri.TryCreate(value,UriKind.Absolute,out var uri) && uri.Scheme==Uri.UriSchemeHttps && uri.Host!="");
+
+    async Task Apply(){
+        website=website.Trim();
+        repo=repo.Trim();
+        if(string.IsNullOrWhiteSpace(name)){error="Enter a project name.";return;}
+        if(!ValidLink(website)||!ValidLink(repo)){error="Use HTTPS links or leave the URL fields blank.";return;}
+        var p=new PortfolioProject(name.Trim(),summary.Trim(),details.Trim(),cover,website,repo,tags.Trim());
+        if(index<0)Site.Projects.Add(p);
+        else Site.Projects[index]=p;
+        editing=false;
+        await Changed.InvokeAsync();
+    }
+
+    async Task Move(int i,int j){
+        var list=Site.Projects;
+        (list[i],list[j])=(list[j],list[i]);
+        await Changed.InvokeAsync();
+    }
+
+    async Task Delete(){
+        Site.Projects.RemoveAt(index);
+        removing=false;
+        await Changed.InvokeAsync();
+    }
+}

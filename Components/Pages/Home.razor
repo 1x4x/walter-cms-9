@@ -13,6 +13,7 @@
 <label>Website</label>
 <button @onclick='()=>logoOpen=true'>@Icon("shapes") Logo</button>
 <button @onclick='()=>Open("Navigation")'>@Icon("menu") Navigation</button>
+<button @onclick="()=>projectsOpen=true">@Icon("projects") Manage projects</button>
 <div class="accent-setting">
     <label for="accent">Accent color</label>
     <input id="accent" type="color" value="@site.Accent" @oninput="e=>SetAccent(e.Value?.ToString())"/>
@@ -63,11 +64,14 @@
 </div>
 </div>
 </main>
+@if(projectsOpen){
+<ProjectEditor Site="site" Changed="Dirty" Closed="()=>projectsOpen=false"/>
+}
 @if(logoOpen){
 <LogoEditor Site="site" Changed="Dirty" Closed="()=>logoOpen=false"/>
 }
 @if(modal!=""){
-<div class="veil"><article class="@(modal is "Table" or "Banner" or "Image"?"wide":"")" role="dialog" aria-label="@modal">
+<div class="veil"><article class="@(modal is "Home" or "Table" or "Banner" or "Image"?"wide":"")" role="dialog" aria-label="@modal">
 <section><h2>@modal</h2><div class="push"></div><button title="Close" @onclick="Close">@Icon("x")</button></section>
 @if(modal=="New page"||modal=="Page settings"){
 <label>Page name</label><input @bind="title"/>
@@ -93,6 +97,26 @@ var idx=links.IndexOf(entry);
 <button @onclick="()=>{PutLink();}">@(index<0?"Add link":"Update link")</button>
 <label>Menu colors</label>
 @for(int i=0;i<3;i++){var n=i;<div class="line">@Colors[n]<input type="color" @bind="colors[n]"/>@colors[n]</div>}
+}else if(modal=="Home"){
+<div class="hero-fields">
+    <div><label>Greeting</label><input @bind="hero.Greeting"/></div>
+    <div><label>Name</label><input id="hero-name" @bind="hero.Name"/></div>
+</div>
+<label>Title</label><input @bind="hero.Title"/>
+<label>Description</label><textarea @bind="hero.Description"></textarea>
+<label>Statistics</label>
+@for(int i=0;i<3;i++){
+    var n=i;
+    <div class="hero-fields"><input aria-label="Value @(i+1)" @bind="hero.Values[n]"/><input aria-label="Label @(i+1)" @bind="hero.Labels[n]"/></div>
+}
+<label>Portrait</label>
+<ImageGallery Images='site.GalleryImages().Prepend(new ImageAsset("/walter.jpg","Walter","/walter.jpg"))' @bind-Selected="hero.Portrait"/>
+<div class="hero-fields">
+    <div><label>View My Work</label><input list="hero-pages" placeholder="Projects or GitHub" @bind="hero.Work"/></div>
+    <div><label>Get In Touch</label><input list="hero-pages" placeholder="Contact page" @bind="hero.Contact"/></div>
+</div>
+<datalist id="hero-pages">@foreach(var p in site.Pages){<option value="@p.Path">@p.Title</option>}</datalist>
+<label class="hero-color"><input type="checkbox" @bind="hero.UseSiteAccent"/> Use site accent instead of portfolio blue</label>
 }else{
 @if(modal=="Table"){
 <label for="markdown">Markdown table</label>
@@ -123,16 +147,7 @@ var idx=links.IndexOf(entry);
     </div>
     <label>@modal library</label>
     <p>Choose an image from any page. Apply and save changes to keep new uploads.</p>
-    <div class="gallery">
-        @foreach(var asset in Gallery){
-            <button type="button" disabled="@uploading" @key="asset.Id" aria-pressed="@(asset.Id==url?"true":"false")"
-                    title="@asset.Name" @onclick="()=>ChooseImage(asset.Id)">
-                <img loading="lazy" src="@asset.Source" alt=""/>
-                <span>@asset.Name</span>
-                @if(asset.Id==url){@Icon("check")}
-            </button>
-        }
-    </div>
+    <ImageGallery Images="Gallery" Selected="@url" SelectedChanged="ChooseImage" Disabled="uploading"/>
 }
 @if(modal=="Button"){@Destination()}
 
@@ -154,13 +169,17 @@ RenderFragment Destination()=>@<div><input placeholder="https://… or /path" @b
 RenderFragment Icon(string name)=>@<svg aria-hidden="true"><use href="@($"/icons.svg#{name}")"/></svg>;
 RenderFragment Column(int col)=>@<div class="zone">
 @foreach(var item in page!.Rows[col]){
-<div class="part" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
+<div class="part" id="@(item.Kind=="Projects" && page.Rows.SelectMany(r=>r).First(b=>b.Kind=="Projects")==item ? "projects":null)" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
 @if(Editing){<div class="tools" @onclick:stopPropagation>
 <button title="Move" @onclick="()=>Pick(item,col)">@Icon("grip-vertical")</button>
 <button title="Edit" @onclick="()=>Edit(item,col)">@Icon("pencil")</button>
 <button title="Delete part" @onclick="()=>Delete(item,col)">@Icon("trash-2")</button></div>}
 @switch(item.Kind){
+case "Home":<PortfolioHome Content="@(item.Hero??new HeroContent())" Site="site" Page="page" Editing="Editing" Preview="preview" Follow="Follow"/>break;
 case "Banner":<div class="banner"><img draggable="false" src="@site.ImageSource(item.Url)" alt=""/><h1>@item.Text</h1><div>@item.Caption</div></div>break;
+case "Projects":
+    <ProjectList Site="site" CanEdit="Editing" Manage="()=>projectsOpen=true"/>
+    break;
 case "Table": @TableView(item.Text) break;
 case "Heading":<h2>@item.Text</h2>break;
 case "Text":<div class="copy">@item.Text</div>break;

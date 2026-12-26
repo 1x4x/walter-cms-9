@@ -5,21 +5,22 @@ public partial class Home{
     [Parameter] public string? Slug {get;set;}
     Site site=null!;
     Sheet? page;
-    bool preview,mobile,logoOpen;
+    bool preview,mobile,logoOpen,projectsOpen;
     bool HasLogo => site.Image!="" || site.Logo!="";
     bool Editing=>Slug==null&&!preview;
     string status="Saved",modal="",error="",title="",url="",caption="";
     int layout,index,source;
     List<Link> links=[];
     string[] colors=[];
+    HeroContent hero=new();
     Block? picked,editing;
     static readonly string[] Colors=["Text","Background","Border"],Layouts=["Small / Big","Big / Small","Three equal"];
-    static readonly (string,string)[] Parts=[("Heading","heading"),("Text","align-left"),("Table","table"),("Image","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
+    static readonly (string,string)[] Parts=[("Home","house"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Table","table"),("Image","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
     protected override void OnParametersSet(){
         site=Db.Read();
         if(Slug==null)site.ImportImages();
         page=Slug==null?site.Pages.First():site.Pages.Find(p=>p.Path=="/p/"+Slug);
-        Close();logoOpen=false;preview=false;Clear();
+        Close();projectsOpen=false;logoOpen=false;preview=false;Clear();
     }
     void Save(){
         try{status=Db.Save(site)?"Saved":"Another editor saved first. Reload to continue.";}
@@ -77,9 +78,7 @@ public partial class Home{
     }
     bool uploading;
     readonly List<ImageAsset> pending=[];
-    IEnumerable<ImageAsset> Gallery => pending.Concat(site.Library)
-        .Append(new("/peak.jpg","Mountain peak","/peak.jpg"))
-        .Append(new("/lake.jpg","Lakeside cabin","/lake.jpg"));
+    IEnumerable<ImageAsset> Gallery => pending.Concat(site.GalleryImages());
     string SelectedSource => pending.Find(b=>b.Id==url)?.Source ?? site.ImageSource(url);
     void ChooseImage(string value)
     {
@@ -139,12 +138,16 @@ public partial class Home{
                     }
                     site.Library.InsertRange(0,pending);
                 }
+                if(modal=="Home" && new[]{hero.Work,hero.Contact}.Any(s=>s!="" && !Valid(s) && !s.StartsWith('#'))){
+                    error="Use an HTTPS address, local path, #anchor or leave the destination blank.";return;
+                }
                 var row=page!.Rows[source];
-                row[row.IndexOf(editing!)]=new(modal,title,url,caption);break;
+                row[row.IndexOf(editing!)]=modal=="Home" ? new Block("Home"){Hero=hero} : new(modal,title,url,caption);break;
         }
         Close();Dirty();
     }
     Block Default(string k)=>k switch{
+        "Home"=>new(k){Hero=new()},
         "Table"=>new(k,TableMarkdown.Example),
         "Banner"=>new(k,"Your headline","/peak.jpg","Add a subtitle"),
         "Image"=>new(k,"Lake","/lake.jpg"),
@@ -156,7 +159,9 @@ public partial class Home{
     void Delete(Block b,int col){page!.Rows[col].Remove(b);Clear();Dirty();}
     void ClickPart(int col,Block b){if(!Editing)return;if(picked!=null)Drop(col,b);else Edit(b,col);}
     void Edit(Block b,int col){
+        if(b.Kind=="Projects"){projectsOpen=true;return;}
         if(b.Kind is "Divider" or "Spacer")return;
+        if(b.Kind=="Home")hero=b.Hero?.Copy()??new();
         Open(b.Kind);editing=b;source=col;title=b.Text;url=b.Url;caption=b.Caption;
     }
     void Drop(int col,Block? before=null){
