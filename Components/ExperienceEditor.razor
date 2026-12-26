@@ -1,0 +1,42 @@
+<div class="hero-fields">
+    <div><label for="experience-heading">Heading</label><input id="experience-heading" @bind="Content.Heading"/></div>
+    <div><label for="experience-subtitle">Subtitle</label><input id="experience-subtitle" @bind="Content.Subtitle"/></div>
+</div>
+<label class="hero-color"><input type="checkbox" @bind="Content.UseSiteAccent"/> Use site accent</label>
+@for(int n=0;n<Content.Roles.Count;n++)
+{
+    int i=n;
+    var role=Content.Roles[i];
+    <fieldset @key="keys[i]">
+        <legend>Role @(i+1)</legend>
+        <div class="line">
+            <button disabled="@(i==0)" @onclick="()=>Move(i,i-1)">↑ Move up</button>
+            <button disabled="@(i==Content.Roles.Count-1)" @onclick="()=>Move(i,i+1)">↓ Move down</button>
+            <button class="remove-logo" @onclick="()=>Remove(i)">Remove</button>
+        </div>
+        <div class="hero-fields">
+            <div><label for="job-@i">Job title</label><input id="job-@i" maxlength="200" @bind="role.JobTitle"/></div>
+            <div><label for="company-@i">Company</label><input id="company-@i" maxlength="200" @bind="role.Company"/></div>
+        </div>
+        <label for="date-@i">Date range</label>
+        <input id="date-@i" maxlength="100" placeholder="Jan 2024 – Present" @bind="role.DateRange"/>
+        <label for="description-@i">Description</label>
+        <textarea id="description-@i" maxlength="2000" @bind="role.Description"></textarea>
+    </fieldset>
+}
+<button @onclick="Add">+ Add role</button>
+
+@code {
+    [Parameter, EditorRequired] public ExperienceContent Content {get;set;}=default!;
+    readonly List<object> keys=[];
+    protected override void OnInitialized(){
+        foreach(var role in Content.Roles)keys.Add(new());
+    }
+    void Add(){Content.Roles.Add(new());keys.Add(new());}
+    void Remove(int index){Content.Roles.RemoveAt(index);keys.RemoveAt(index);}
+    void Move(int i,int j){
+        var roles=Content.Roles;
+        (roles[i],roles[j])=(roles[j],roles[i]);
+        (keys[i],keys[j])=(keys[j],keys[i]);
+    }
+}

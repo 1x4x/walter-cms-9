@@ -1,0 +1,4 @@
+fieldset{border:1px solid var(--border);border-radius:12px;padding:14px;margin:0 0 16px;min-width:0}
+legend{color:var(--highlight);padding:0 8px}
+.line{flex-wrap:wrap;justify-content:flex-end}
+.line button{width:auto;font-size:13px;padding:7px}

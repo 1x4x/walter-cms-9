@@ -35,7 +35,9 @@
     static bool HasProjects(Sheet p)=>p.Rows.Any(row=>row.Any(b=>b.Kind=="Projects"));
     string Work => Content.Work!="" ? Content.Work : HasProjects(Page) ? "#projects" :
         Site.Pages.Find(HasProjects)?.Path ?? "https://github.com/1x4x";
-    string Contact => Content.Contact!="" ? Content.Contact :
+    static bool HasContact(Sheet p)=>p.Rows.Any(row=>row.Any(b=>b.Kind=="Contact"));
+    string Contact => Content.Contact!="" ? Content.Contact : HasContact(Page) ? "#contact" :
+        Site.Pages.Find(HasContact)?.Path ??
         Site.Pages.Find(p=>p.Path=="/p/contact" || p.Title.Equals("Contact",StringComparison.OrdinalIgnoreCase))?.Path ?? "#contact";
     string Href(string url)=> url.StartsWith('#') ? (Editing || Preview ? "/" : Page.Path) + url : url;
     bool Prevent(string url)=>Editing || (Preview && Site.Pages.Any(p=>p.Path==url));

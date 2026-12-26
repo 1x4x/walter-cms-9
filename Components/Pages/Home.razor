@@ -1,6 +1,7 @@
 @page "/"
 @page "/p/{Slug}"
 @inject Store Db
+@inject ContactDelivery Delivery
 <div style="@ThemeStyle">
 <PageTitle>@(page?.Title ?? "Page not found") · Walter</PageTitle>
 @if(page is null){<h2>Page not found</h2><a href="/">Editor</a>return;}
@@ -71,7 +72,7 @@
 <LogoEditor Site="site" Changed="Dirty" Closed="()=>logoOpen=false"/>
 }
 @if(modal!=""){
-<div class="veil"><article class="@(modal is "Home" or "Table" or "Banner" or "Image"?"wide":"")" role="dialog" aria-label="@modal">
+<div class="veil"><article class="@(modal is "Experience" or "Home" or "Table" or "Banner" or "Image"?"wide":"")" role="dialog" aria-label="@modal">
 <section><h2>@modal</h2><div class="push"></div><button title="Close" @onclick="Close">@Icon("x")</button></section>
 @if(modal=="New page"||modal=="Page settings"){
 <label>Page name</label><input @bind="title"/>
@@ -97,6 +98,15 @@ var idx=links.IndexOf(entry);
 <button @onclick="()=>{PutLink();}">@(index<0?"Add link":"Update link")</button>
 <label>Menu colors</label>
 @for(int i=0;i<3;i++){var n=i;<div class="line">@Colors[n]<input type="color" @bind="colors[n]"/>@colors[n]</div>}
+}else if(modal=="Contact"){
+<label for="contact-heading">Heading</label><input id="contact-heading" @bind="contact.Heading"/>
+<label for="contact-subtitle">Subtitle</label><input id="contact-subtitle" @bind="contact.Subtitle"/>
+<label for="contact-email">Email</label><input id="contact-email" @bind="contact.Email"/>
+<label for="contact-github">GitHub URL</label><input id="contact-github" @bind="contact.GitHub"/>
+<label class="hero-color"><input type="checkbox" @bind="contact.UseSiteAccent"/> Use site accent</label>
+<p>@(Delivery.UsesDiscord?"Submissions go to the configured Discord webhook.":"Submissions are saved on this computer under Data/Messages. No email is sent.")</p>
+}else if(modal=="Experience"){
+<ExperienceEditor Content="experience"/>
 }else if(modal=="Home"){
 <div class="hero-fields">
     <div><label>Greeting</label><input @bind="hero.Greeting"/></div>
@@ -169,12 +179,14 @@ RenderFragment Destination()=>@<div><input placeholder="https://… or /path" @b
 RenderFragment Icon(string name)=>@<svg aria-hidden="true"><use href="@($"/icons.svg#{name}")"/></svg>;
 RenderFragment Column(int col)=>@<div class="zone">
 @foreach(var item in page!.Rows[col]){
-<div class="part" id="@(item.Kind=="Projects" && page.Rows.SelectMany(r=>r).First(b=>b.Kind=="Projects")==item ? "projects":null)" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
+<div class="part" id="@((item.Kind is "Projects" or "Contact") && page.Rows.SelectMany(r=>r).First(b=>b.Kind==item.Kind)==item ? item.Kind.ToLowerInvariant():null)" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
 @if(Editing){<div class="tools" @onclick:stopPropagation>
 <button title="Move" @onclick="()=>Pick(item,col)">@Icon("grip-vertical")</button>
 <button title="Edit" @onclick="()=>Edit(item,col)">@Icon("pencil")</button>
 <button title="Delete part" @onclick="()=>Delete(item,col)">@Icon("trash-2")</button></div>}
 @switch(item.Kind){
+case "Contact":<PortfolioContact @key="preview" Content="@(item.Contact??new ContactContent())" Editing="Editing" Preview="preview"/>break;
+case "Experience":<ExperienceTimeline Content="@(item.Experience??new ExperienceContent())"/>break;
 case "Home":<PortfolioHome Content="@(item.Hero??new HeroContent())" Site="site" Page="page" Editing="Editing" Preview="preview" Follow="Follow"/>break;
 case "Banner":<div class="banner"><img draggable="false" src="@site.ImageSource(item.Url)" alt=""/><h1>@item.Text</h1><div>@item.Caption</div></div>break;
 case "Projects":

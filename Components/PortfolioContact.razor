@@ -1,0 +1,58 @@
+@inject ContactDelivery Delivery
+<div class="contact-wrap">
+    <div class="contact-section @(Content.UseSiteAccent?"custom":"")">
+        <h2 class="section-title">@Content.Heading</h2>
+        <p class="section-subtitle">@Content.Subtitle</p>
+        <div class="contacts">
+            <div class="contact-card">
+                <div class="contact-icon">@Icon("envelope")</div>
+                <h3>Email</h3>
+                <a href="mailto:@Content.Email" @onclick:preventDefault="Editing">@Content.Email</a>
+            </div>
+            <div class="contact-card">
+                <div class="contact-icon">@Icon("github")</div>
+                <h3>GitHub</h3>
+                <a href="@Content.GitHub" target="_blank" rel="noopener noreferrer" @onclick:preventDefault="Editing">@Content.GitHub</a>
+            </div>
+        </div>
+        <form class="contact-form" method="post" @onsubmit="Submit" @onsubmit:preventDefault>
+            <label class="form-label">Name
+                <input class="form-control" required maxlength="120" placeholder="Your name" @bind="name" disabled="@(Editing||busy)"/>
+            </label>
+            <label class="form-label">Email / Phone
+                <input class="form-control" required maxlength="254" placeholder="your@@email.com or phone number" @bind="reply" disabled="@(Editing||busy)"/>
+            </label>
+            <label class="form-label full">Message
+                <textarea class="form-control" rows="5" required maxlength="3000" placeholder="Tell me about your project..." @bind="message" disabled="@(Editing||busy)"></textarea>
+            </label>
+            <div class="full">
+                @if(result!=""){<p role="status">@result</p>}
+                <button disabled="@(Editing||busy)" type="submit">@Icon("paper-plane") @(busy?"Sending…":"Send Message")</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@code {
+    [Parameter,EditorRequired] public ContactContent Content {get;set;}=default!;
+    [Parameter] public bool Editing {get;set;}
+    [Parameter] public bool Preview {get;set;}
+    string name="",reply="",message="",result="";
+    bool busy;
+    RenderFragment Icon(string icon)=>@<svg aria-hidden="true"><use href="@($"/icons.svg#{icon}")"/></svg>;
+    async Task Submit(){
+        if(Editing||busy)return;
+        if(name.Trim()==""||reply.Trim()==""||message.Trim()==""||name.Length>120||reply.Length>254||message.Length>3000){
+            result="Please fill in all fields.";return;
+        }
+        if(Preview){result="Preview only. No message was sent or saved.";return;}
+        busy=true;
+        result="";
+        try{
+            if(await Delivery.SendAsync(name.Trim(),reply.Trim(),message.Trim())){
+                result="Thanks! Your message has been received.";
+                name=reply=message="";
+            }else result="Your message could not be sent. Please try again or use the email link.";
+        }finally{busy=false;}
+    }
+}

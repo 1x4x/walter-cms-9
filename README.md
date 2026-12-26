@@ -97,3 +97,19 @@ Drag **Home** from Page parts into the full-width area. This adds the [Home sect
 The portrait is hidden below 992 pixels of available width. View My Work finds a Projects part on this page, then another page with Projects, then the 1x4x GitHub profile. Get In Touch uses the Contact page or the #contact anchor. Override either destination using a local path, HTTPS URL or anchor.
 
 The bundled Inter font is distributed under the [SIL Open Font License](wwwroot/inter-license.txt).
+
+## Experience
+
+Drag **Experience** into the full-width area or a column, then click the timeline to edit it. Each part starts with the three sample roles from the [portfolio Experience section](https://github.com/1x4x/walters-portfolio-csharp/blob/bb2e82035ffb408e956b96c8ef534312f3b7e0ac/Views/Home/Index.cshtml#L203-L234). Replace them with your own job titles, companies, date ranges and descriptions before publishing. Use the move buttons to order roles. Each timeline has its own heading, subtitle, roles and accent preference.
+
+![Experience timeline with three sample roles](docs/screenshots/experience.png)
+
+## Contact
+
+Drag **Contact** into the page and click it to change the heading, subtitle, email link, GitHub link and accent. The Home part automatically targets the Contact section on the same page unless you specify a destination. Preview tests the form without sending or storing the submission.
+
+![Contact cards and message form](docs/screenshots/contact.png)
+
+Visitor submissions are saved as separate JSON files in `Data/Messages` by default. These contain personal information. Keep the directory private and remove messages when no longer needed. The email card opens the visitor’s mail app independently of the form.
+
+For Discord delivery, set the server environment variable `Contact__DiscordWebhook` to a Discord webhook URL and restart the app. Keep the secret out of source control. With this enabled, messages go to Discord only. Failed deliveries show an error. Contact icons are from [Font Awesome Free](wwwroot/fontawesome-license.txt).

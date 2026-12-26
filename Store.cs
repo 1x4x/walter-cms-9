@@ -5,6 +5,8 @@ public sealed record PortfolioProject(string Name, string Summary, string Detail
 
 public record Link(string Title, string Url);
 public class Block(string kind, string text="", string url="", string caption=""){
+ public ContactContent? Contact {get;init;}
+ public ExperienceContent? Experience {get;init;}
  public HeroContent? Hero {get;init;}
  public string Kind {get;}=kind;
  public string Text {get;}=text;

@@ -1,0 +1,26 @@
+<div class="experience-wrap">
+    <div class="experience-section @(Content.UseSiteAccent?"custom":"")">
+        <h2 class="section-title">@Content.Heading</h2>
+        <p class="section-subtitle">@Content.Subtitle</p>
+        <div class="timeline" role="list">
+            @foreach(var role in Content.Roles)
+            {
+                <div class="timeline-item" role="listitem">
+                    <div class="timeline-marker"></div>
+                    <div class="timeline-content">
+                        <div class="timeline-header">
+                            <h3>@role.JobTitle</h3>
+                            <span class="timeline-company">@role.Company</span>
+                        </div>
+                        <span class="timeline-date">@role.DateRange</span>
+                        <p>@role.Description</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ExperienceContent Content {get;set;}=default!;
+}

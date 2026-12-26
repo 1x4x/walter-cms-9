@@ -12,10 +12,12 @@ public partial class Home{
     int layout,index,source;
     List<Link> links=[];
     string[] colors=[];
+    ContactContent contact=new();
+    ExperienceContent experience=new();
     HeroContent hero=new();
     Block? picked,editing;
     static readonly string[] Colors=["Text","Background","Border"],Layouts=["Small / Big","Big / Small","Three equal"];
-    static readonly (string,string)[] Parts=[("Home","house"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Table","table"),("Image","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
+    static readonly (string,string)[] Parts=[("Home","house"),("Experience","briefcase"),("Contact","envelope"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Table","table"),("Image","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
     protected override void OnParametersSet(){
         site=Db.Read();
         if(Slug==null)site.ImportImages();
@@ -114,6 +116,20 @@ public partial class Home{
     void Apply(){
         title=title.Trim();url=url.Trim();
         switch(modal){
+            case "Contact":
+                contact.Email=contact.Email.Trim();
+                contact.GitHub=contact.GitHub.Trim();
+                if(!contact.Valid){error="Enter a heading, valid email and HTTPS github.com URL.";return;}
+                var target=page!.Rows[source];
+                target[target.IndexOf(editing!)]=new Block("Contact"){Contact=contact};
+                break;
+            case "Experience":
+                if(string.IsNullOrWhiteSpace(experience.Heading) || experience.Roles.Any(r=>!r.Complete)){
+                    error="Enter a heading and complete all four fields in each role.";return;
+                }
+                var blocks=page!.Rows[source];
+                blocks[blocks.IndexOf(editing!)]=new Block("Experience"){Experience=experience};
+                break;
             case "New page":case "Page settings":
                 if(title==""||site.Pages.Any(p=>(modal=="New page"||page!=p)&&p.Title.Equals(title,StringComparison.OrdinalIgnoreCase))){error="Choose a unique page name.";return;}
                 if(modal=="New page"){
@@ -147,6 +163,8 @@ public partial class Home{
         Close();Dirty();
     }
     Block Default(string k)=>k switch{
+        "Contact"=>new(k){Contact=new()},
+        "Experience"=>new(k){Experience=ExperienceContent.Example()},
         "Home"=>new(k){Hero=new()},
         "Table"=>new(k,TableMarkdown.Example),
         "Banner"=>new(k,"Your headline","/peak.jpg","Add a subtitle"),
@@ -161,6 +179,8 @@ public partial class Home{
     void Edit(Block b,int col){
         if(b.Kind=="Projects"){projectsOpen=true;return;}
         if(b.Kind is "Divider" or "Spacer")return;
+        if(b.Kind=="Contact")contact=(b.Contact??new ContactContent()) with {};
+        if(b.Kind=="Experience")experience=b.Experience?.Copy()??new();
         if(b.Kind=="Home")hero=b.Hero?.Copy()??new();
         Open(b.Kind);editing=b;source=col;title=b.Text;url=b.Url;caption=b.Caption;
     }

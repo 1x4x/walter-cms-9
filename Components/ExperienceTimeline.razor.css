@@ -1,0 +1,144 @@
+.experience-wrap {container-type:inline-size}
+.experience-section {
+    --accent:#4f8cff;
+    --accent-purple:#a78bfa;
+    --bg-primary:#0f1117;
+    --bg-section-alt:#212529;
+    --bg-card:#1e2028;
+    --border-color:#2a2d37;
+    --text-primary:#f0f0f5;
+    --text-secondary:#a0a3b1;
+    --text-muted:#9297a8;
+    --radius-lg:16px;
+    --transition-normal:.3s ease;
+    --shadow-glow:0 0 20px color-mix(in srgb,var(--accent) 10%,transparent);
+    --accent-glow:color-mix(in srgb,var(--accent) 15%,transparent);
+    --gradient-accent:linear-gradient(135deg,var(--accent),var(--accent-purple));
+    padding:96px 24px;
+    font:16px/1.7 PortfolioInter, "Segoe UI",sans-serif;
+}
+.experience-section.custom{--accent:inherit}
+.experience-section .section-title{line-height:1.2;letter-spacing:normal}
+.timeline-header h3{line-height:1.2}
+.timeline-content p{white-space:pre-line}
+.experience-section .section-title {
+    font-size: 40px;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 8px;
+    background: var(--gradient-accent);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.section-subtitle {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 17.6px;
+    font-weight: 400;
+}
+
+.experience-section {
+    background-color: var(--bg-section-alt);
+}
+
+.timeline {
+    position: relative;
+    max-width: 800px;
+    margin: 48px auto 0;
+    padding-left: 112px;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 81px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--accent), var(--accent-purple), transparent);
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 48px;
+    padding-left: 32px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -47px;
+    top: 8px;
+    width: 34px;
+    height: 34px;
+    background: var(--accent);
+    border-radius: 50%;
+    border: 3px solid var(--bg-primary);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.timeline-content {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    transition: all var(--transition-normal);
+}
+
+.timeline-content:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-glow);
+}
+
+.timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.timeline-header h3 {
+    font-size: 19.2px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.timeline-company {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 15.2px;
+}
+
+.timeline-date {
+    display: inline-block;
+    color: var(--text-muted);
+    font-size: 13.6px;
+    font-weight: 500;
+    margin-bottom: 12px;
+}
+
+.timeline-content p {
+    color: var(--text-secondary);
+    font-size: 15.2px;
+    line-height: 1.7;
+    margin: 0;
+}
+.timeline-item:last-child{margin-bottom:0}
+@container(max-width:991.98px){
+    .experience-section{padding:64px 24px}
+    .experience-section .section-title{font-size:32px}
+}
+@container(max-width:767.98px){
+    .experience-section{padding:48px 14px}
+    .experience-section .section-title{font-size:28px}
+    .timeline{padding-left:24px;margin-top:32px}
+    .timeline::before{left:6px}
+    .timeline-item{padding:0;margin-bottom:24px}
+    .timeline-marker{left:-24px;width:14px;height:14px}
+    .timeline-header{flex-direction:column}
+    .timeline-content{padding:16px}
+}
