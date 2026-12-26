@@ -11,6 +11,7 @@ public sealed record Product
     public string Ingredients {get;set;}="";
     public string Category {get;set;}="";
     public string Cover {get;set;}="";
+    public decimal? VatRate {get;set;}
     public decimal Price {get;set;}
 }
 public sealed record DeliveryAddress
@@ -24,7 +25,11 @@ public sealed record DeliveryAddress
     internal bool Valid => new[]{Name,Email,Street,City,PostalCode,Country}.All(s=>!string.IsNullOrWhiteSpace(s)&&s.Length<=200)
         && System.Net.Mail.MailAddress.TryCreate(Email,out var m) && m.Address==Email;
 }
-public record OrderLine(Guid Id,string Name,decimal Price,int Quantity,string? Ingredients=null);
+public record OrderLine(Guid Id,string Name,decimal Price,int Quantity,string? Ingredients=null,decimal? VatRate=null)
+{
+    public static OrderLine From(Product p,int qty,Catalog catalog,Shop shop)=>
+        new(p.Id,p.Name,p.Price,qty,shop==Shop.Products?null:p.Ingredients,p.VatRate??catalog.EffectiveVat(shop));
+}
 public record Purchase(Guid Id,DateTimeOffset Created,DeliveryAddress Address,List<OrderLine> Lines,string Currency,string Payment)
 {
     public Shop Shop {get;init;}
@@ -32,6 +37,7 @@ public record Purchase(Guid Id,DateTimeOffset Created,DeliveryAddress Address,Li
     public string Number=>Id.ToString("N")[..10].ToUpperInvariant();
     public bool TestPayment {get;init;}
     public string Shipping {get;init;}="New";
+    public ImageAsset? Attachment {get;init;}
     public string Tracking {get;init;}="";
     public string SessionId {get;init;}="";
     public string CheckoutUrl {get;init;}="";
@@ -60,6 +66,13 @@ public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguratio
         var folder=Folder(shop);
         lock(gate) return !Directory.Exists(folder)?[]:Directory.EnumerateFiles(folder,"*.json")
             .Select(f=>JsonSerializer.Deserialize<Purchase>(File.ReadAllText(f))!).Where(o=>o.Shop==shop).OrderByDescending(o=>o.Created).ToList();
+    }
+    public void SaveImage(Shop shop,Guid id,ImageAsset? image){
+        lock(gate){
+            var order=Read(id);
+            if(order==null || order.Shop!=shop)throw new InvalidOperationException("Order unavailable.");
+            Write(order with {Attachment=image});
+        }
     }
     public void Update(Shop shop,Guid id,string state,string tracking,bool received){
         lock(gate){
@@ -91,7 +104,10 @@ public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguratio
             var product=site.Products.Find(p=>p.Id==key);
             if(product==null || product!=displayed.Products.Find(p=>p.Id==key) || product.Price<=0)
                 throw new InvalidOperationException(changed);
-            lines.Add(new(key,product.Name,product.Price,qty,shop==Shop.Products?null:product.Ingredients));
+            var line=OrderLine.From(product,qty,site,shop);
+            if(line.VatRate is <0 or >100 || line.VatRate!=(product.VatRate??displayed.EffectiveVat(shop)))
+                throw new InvalidOperationException(changed);
+            lines.Add(line);
         }
         var order=new Purchase(id,DateTimeOffset.UtcNow,address with {},lines,site.Currency,site.StripeEnabled?"Pending":"Manual"){Shop=shop,TestPayment=site.StripeEnabled && TestMode};
         if(site.StripeEnabled && (!Ready || order.Total>999999.99m))

@@ -14,6 +14,8 @@ public static class Shops
 public class Catalog
 {
     public List<Product> Products {get;set;}=[];
+    public decimal? VatRate {get;set;}
+    public decimal EffectiveVat(Shop shop)=>VatRate ?? (shop switch{Shop.Food=>6m,Shop.Catering=>12m,_=>25m});
     public bool DiscordOrdersEnabled {get;set;}
     public bool StripeEnabled {get;set;}
     public string Currency {get;set;}="SEK";

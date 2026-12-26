@@ -1,0 +1,27 @@
+@{
+    var gross=Lines.Sum(l=>l.Price*l.Quantity);
+    var taxes=Lines.Where(l=>l.VatRate.HasValue)
+        .GroupBy(l=>l.VatRate!.Value)
+        .OrderBy(g=>g.Key)
+        .Select(g=>new {Rate=g.Key,Amount=decimal.Round(g.Sum(l=>l.Price*l.Quantity)*g.Key/(100m+g.Key),2,MidpointRounding.AwayFromZero)})
+        .ToList();
+}
+<div class="totals" aria-live="polite">
+    @if(Lines.All(l=>l.VatRate.HasValue)){
+        <div class="line"><span>Subtotal excluding VAT</span><span>@Money(gross-taxes.Sum(t=>t.Amount))</span></div>
+        @foreach(var tax in taxes){
+            <div class="line"><span>VAT (@tax.Rate.ToString("0.##")%)</span><span>@Money(tax.Amount)</span></div>
+        }
+        @if(taxes.Count>1){
+            <div class="line"><span>Total VAT</span><span>@Money(taxes.Sum(t=>t.Amount))</span></div>
+        }
+    }else{
+        <small>VAT breakdown unavailable for this older order.</small>
+    }
+    <div class="line grand"><span>Total · @Lines.Sum(l=>l.Quantity) @(Lines.Sum(l=>l.Quantity)==1?"item":"items")</span><span>@Money(gross)</span></div>
+</div>
+@code{
+    [Parameter,EditorRequired] public List<OrderLine> Lines {get;set;}=[];
+    [Parameter,EditorRequired] public string Currency {get;set;}="";
+    string Money(decimal amount)=>amount.ToString("0.00")+" "+Currency;
+}

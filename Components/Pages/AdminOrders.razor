@@ -30,6 +30,13 @@
                 @if(!string.IsNullOrEmpty(line.Ingredients)){<br/><small>Ingredients: @line.Ingredients</small>}
                 </span><span>@((line.Quantity*line.Price).ToString("0.00")) @order.Currency</span></div>
             }
+            <PriceSummary Lines="order.Lines" Currency="@order.Currency"/>
+            <div class="order-photo">
+                @if(order.Attachment is {} photo){
+                    <img src="@photo.Source" alt="@photo.Name"/>
+                }
+                <button @onclick="()=>editingImage=order">@(order.Attachment==null?"Add image":"Edit image")</button>
+            </div>
             @if(order.CanShip){
                 var draft=edits[order.Id];
                 <label>Fulfillment status</label>
@@ -42,9 +49,19 @@
             }else{<p>Fulfillment is disabled for test orders and unconfirmed Stripe payments.</p>}
         </details>
     }
+    @if(editingImage is {} current){
+        <OrderImageEditor Order="current" Saved="ImageSaved" Closed="()=>editingImage=null"/>
+    }
     <p role="status">@status</p>
 </div>
 @code {
+    Purchase? editingImage;
+    void ImageSaved(){
+        editingImage=null;
+        orders=Orders.List(shop);
+        foreach(var order in orders) edits.TryAdd(order.Id,new Draft(order));
+        status="Order image updated.";
+    }
     class Draft(Purchase order){
         public string State=order.Shipping,Tracking=order.Tracking;
         public bool Received;
@@ -60,6 +77,7 @@
         Load();
     }
     void Load(){
+        editingImage=null;
         orders=Orders.List(shop);
         edits=orders.ToDictionary(o=>o.Id,o=>new Draft(o));
     }

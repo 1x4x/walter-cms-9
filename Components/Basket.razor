@@ -13,12 +13,13 @@
 }else{
     @foreach(var item in Items){
         var qty=cart.Quantities[item.Id];
-        <div class="basket-line">
-            <div>@item.Name<br/>
+        <div class="basket-line" @key="item.Id">
+            <div class="basket-item">@item.Name<br/>
             @if(Kind!=Shop.Products){<small>Ingredients: @item.Ingredients</small><br/>}<small>@qty × @Money(item.Price)</small></div>
             @if(!checkout){
-                <div>
-                    <button aria-label="Decrease quantity" @onclick="()=>Change(item,-1)">−</button>
+                <div class="qty">
+                    <button aria-label="Decrease quantity" disabled="@(qty<=1)" @onclick="()=>Change(item,-1)">−</button>
+                    <input type="number" min="1" max="99" step="1" inputmode="numeric" aria-label="Quantity for @item.Name" value="@qty" @onchange="e=>SetQuantity(item,e)" @key="(item.Id,reset)"/>
                     <button aria-label="Increase quantity" disabled="@(qty>=99)" @onclick="()=>Change(item,1)">+</button>
                     <button aria-label="Remove item" @onclick="()=>Change(item,-qty)">×</button>
                 </div>
@@ -26,7 +27,7 @@
             <span>@Money(qty*item.Price)</span>
         </div>
     }
-    <div class="line"><h3>Total</h3><h3>@Money(Items.Sum(i=>i.Price*cart.Quantities[i.Id]))</h3></div>
+    <PriceSummary Lines="SummaryLines" Currency="@Catalog.Currency"/>
     @if(checkout){
         <h3>Delivery address</h3>
         <form @onsubmit="Submit" @onsubmit:preventDefault>
@@ -90,6 +91,14 @@
     public void Show(){open=true;checkout=false;number=error="";StateHasChanged();}
     void Close(){open=false;error=number="";}
     public async Task Add(Product product){if(busy)return;Show();await Change(product,1);}
+    List<OrderLine> SummaryLines=>Items.Select(p=>OrderLine.From(p,cart.Quantities[p.Id],Catalog,Kind)).ToList();
+    int reset;
+    async Task SetQuantity(Product item,ChangeEventArgs e){
+        if(!int.TryParse(e.Value?.ToString(),out var quantity)||quantity is <1 or >99){
+            reset++;error="Choose a whole number from 1 to 99.";return;
+        }
+        await Change(item,quantity-cart.Quantities[item.Id]);
+    }
     async Task Change(Product p,int delta){
         int qty=cart.Quantities.GetValueOrDefault(p.Id)+delta;
         if(qty>99){error="Maximum 99 per product.";return;}

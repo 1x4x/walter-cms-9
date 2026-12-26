@@ -1,0 +1,61 @@
+@inject Store Db
+@inject OrderStore Orders
+<div class="veil">
+    <article role="dialog" aria-label="Order image">
+        <section>
+            <h2>@Order.Shop.Label() order #@Order.Number</h2>
+            <div class="push"></div>
+            <button disabled="@busy" aria-label="Close" @onclick="Closed">✕</button>
+        </section>
+        <label for="order-image">Upload an order image</label>
+        <p>PNG, JPEG or WebP up to 1 MB. New uploads stay private to this order.</p>
+        <InputFile id="order-image" @key="fileKey" disabled="@busy" accept="image/png,image/jpeg,image/webp" OnChange="Upload"/>
+        @if(busy){<p role="status">Uploading…</p>}
+        @if(selected!=null){
+            <img class="banner-preview uncropped" src="@selected.Source" alt="Order image preview"/>
+            <button disabled="@busy" @onclick="()=>Select(null)">Remove image</button>
+        }
+        <label>Or select from the shared image library</label>
+        <ImageGallery Images="images" Disabled="busy" Selected="@(selected?.Id??string.Empty)"
+                      SelectedChanged="id=>Select(images.First(a=>a.Id==id))"/>
+        @if(error!=""){<p role="alert" class="danger">@error</p>}
+        <footer>
+            <button disabled="@busy" @onclick="Closed">Cancel</button>
+            <button class="primary" disabled="@(busy || error.Length>0)" @onclick="Save">Save image</button>
+        </footer>
+    </article>
+</div>
+@code {
+    [Parameter,EditorRequired] public Purchase Order {get;set;}=default!;
+    [Parameter] public EventCallback Closed {get;set;}
+    [Parameter] public EventCallback Saved {get;set;}
+    List<ImageAsset> images=[];
+    ImageAsset? selected;
+    string error="";
+    bool busy;
+    int fileKey;
+
+    protected override void OnInitialized(){
+        images=Db.Read().GalleryImages().ToList();
+        selected=Order.Attachment;
+    }
+    void Select(ImageAsset? asset){selected=asset;error="";}
+    async Task Upload(InputFileChangeEventArgs args){
+        busy=true;
+        try{
+            var source=await ImageUpload.ReadAsync(args.File);
+            Select(new ImageAsset(Guid.NewGuid().ToString("N"),args.File.Name,source));
+        }
+        catch(InvalidDataException ex){error=ex.Message;}
+        catch(IOException){error="Upload failed. Please try again.";}
+        finally{busy=false;fileKey++;}
+    }
+    async Task Save(){
+        if(busy)return;
+        try{Orders.SaveImage(Order.Shop,Order.Id,selected);}
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidOperationException){
+            error="Could not save this image. Refresh and try again.";return;
+        }
+        await Saved.InvokeAsync();
+    }
+}

@@ -1,12 +1,15 @@
 @inject OrderStore Orders
 <div class="veil"><article role="dialog" aria-label="Manage @Kind.CatalogTitle()">
-<section><h2>@(draft==null?"Manage "+Kind.CatalogTitle():(existing?"Edit ":"Add ")+Kind.Label()+" item")</h2><div class="push"></div><button @onclick="Closed" aria-label="Close">✕</button></section>
+<section><h2>@(draft==null?"Manage "+Kind.CatalogTitle():(existing?"Edit ":"Add ")+Kind.Label()+" item")</h2><div class="push"></div><button @onclick="Closed" disabled="@busy" aria-label="Close">✕</button></section>
 @if(draft is null){
     <label>Shop currency</label>
     <select @bind="Catalog.Currency" @bind:after="Notify">
         @foreach(var code in new[]{"SEK","EUR","USD","GBP","NOK","DKK"}){<option>@(code)</option>}
     </select>
-    <p>Prices include delivery and applicable tax. Changing currency keeps the same amounts.</p>
+    <label for="vat-default">Default VAT rate (%)</label>
+    <input id="vat-default" type="number" min="0" max="100" step="0.01" value="@Rate(Catalog.EffectiveVat(Kind))" @onchange="ChangeRate" @key="rateReset"/>
+    @if(rateError!=""){<p role="alert" class="danger">@rateError</p>}
+    <p>Prices include VAT and delivery. Check the rate for your sales. Changing currency keeps the same amounts.</p>
     <label class="hero-color"><input type="checkbox" @bind="Catalog.StripeEnabled" @bind:after="Notify" disabled="@(!Orders.Ready&&!Catalog.StripeEnabled)"/> Enable Stripe payments</label>
     <p>@(!Orders.Ready?"Configure Stripe keys and the public URL on the server to enable checkout.":Orders.TestMode?"Stripe test mode":"Stripe live mode")</p>
     @if(!Catalog.StripeEnabled){<p>Customers place orders without online payment. Arrange payment and shipping in @Kind.Label() Orders.</p>}
@@ -20,18 +23,29 @@
     }
     <footer><button @onclick="Closed">Done</button><button class="primary" @onclick="()=>Edit(null)">Add product</button></footer>
 }else{
+    <a class="image-jump" href="#product-upload" @onclick:preventDefault @onclick="FocusCover">@(draft.Cover==""?"Add image":"Change image") ↓</a>
     <label for="product-name">Product name</label><input id="product-name" maxlength="120" @bind="draft.Name"/>
     <label for="price">Price in @Catalog.Currency</label><input type="number" step="0.01" min="0.01" id="price" @bind="draft.Price"/>
+    <label for="vat-item">VAT rate (%) · included in price</label>
+    <input id="vat-item" type="number" min="0" max="100" step="0.01" placeholder="Use shop default (@Rate(Catalog.EffectiveVat(Kind))%)" @bind="draft.VatRate"/>
     <label for="category">Category</label><input id="category" @bind="draft.Category"/>
     <label for="description">Description</label><textarea id="description" @bind="draft.Description"></textarea>
     @if(Kind!=Shop.Products){
         <label for="ingredients">Ingredients</label>
         <textarea id="ingredients" placeholder="List ingredients, including any allergens" @bind="draft.Ingredients"></textarea>
     }
-    <label>Cover image</label><ImageGallery Images="Site.GalleryImages()" @bind-Selected="draft.Cover"/>
-    @if(draft.Cover!=""){<button @onclick='()=>draft.Cover=""'>Remove cover</button>}
+    <label for="product-upload">Upload cover image</label>
+    <p>PNG, JPEG or WebP up to 1 MB</p>
+    <InputFile @ref="uploadControl" id="product-upload" @key="fileKey" disabled="@busy" accept="image/png,image/jpeg,image/webp" OnChange="Upload"/>
+    @if(busy){<p role="status">Uploading…</p>}
+    @if(draft.Cover!=""){
+        <img class="banner-preview uncropped" src="@PreviewSource" alt="Cover preview"/>
+        <button disabled="@busy" @onclick='()=>Choose("")'>Remove cover</button>
+    }
+    <label>Or select from the image library</label>
+    <ImageGallery Images="Choices" Disabled="busy" Selected="@draft.Cover" SelectedChanged="Choose"/>
     @if(error!=""){<p role="alert">@error</p>}
-    <footer><button @onclick="()=>draft=null">Cancel</button><button class="primary" @onclick="Apply">Apply</button></footer>
+    <footer><button disabled="@busy" @onclick="()=>{draft=null;pending=null;}">Cancel</button><button disabled="@busy" class="primary" @onclick="Apply">Apply</button></footer>
 }
 </article></div>
 @code {
@@ -44,17 +58,58 @@
     Guid? remove;
     bool existing;
     string error="";
+    string rateError="";
+    int rateReset;
+    static string Rate(decimal rate)=>rate.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture);
+    async Task ChangeRate(ChangeEventArgs args){
+        if(!decimal.TryParse(args.Value?.ToString(),System.Globalization.NumberStyles.AllowDecimalPoint,System.Globalization.CultureInfo.InvariantCulture,out var rate)
+            ||rate is <0 or >100 ||decimal.Round(rate,2)!=rate){
+            rateError="Use a VAT rate from 0 to 100 with up to two decimals.";rateReset++;return;
+        }
+        rateError="";Catalog.VatRate=rate;await Notify();
+    }
     Task Notify()=>Changed.InvokeAsync();
-    void Edit(Product? item){remove=null;existing=item!=null;draft=item==null?new():item with {};error="";}
+    void Edit(Product? item){pending=null;remove=null;existing=item!=null;draft=item==null?new():item with {};error="";}
+    bool busy;
+    int fileKey;
+    InputFile? uploadControl;
+    async Task FocusCover(){
+        if(uploadControl?.Element is {} input)await input.FocusAsync();
+    }
+    ImageAsset? pending;
+    IEnumerable<ImageAsset> Choices=>pending==null ? Site.GalleryImages() : Site.GalleryImages().Prepend(pending);
+    string PreviewSource=>pending!=null && draft!.Cover==pending.Id ? pending.Source : Site.ImageSource(draft!.Cover);
+
+    void Choose(string id){
+        draft!.Cover=id;
+        error="";
+    }
+    async Task Upload(InputFileChangeEventArgs args){
+        busy=true;
+        try{
+            var source=await ImageUpload.ReadAsync(args.File);
+            var saved=Site.Library.Find(a=>a.Source==source);
+            pending=saved==null ? new ImageAsset("pending",args.File.Name,source) : null;
+            Choose(saved?.Id ?? "pending");
+        }
+        catch(InvalidDataException ex){error=ex.Message;}
+        catch(IOException){error="Upload failed. Please try again.";}
+        finally{busy=false;fileKey++;}
+    }
     async Task Apply(){
-        if(draft==null)return;
+        if(draft==null||busy)return;
         draft.Name=draft.Name.Trim();draft.Category=draft.Category.Trim();
         if(draft.Name==""||draft.Price is <=0 or >999999.99m||decimal.Round(draft.Price,2)!=draft.Price){
             error="Enter a product name and a positive price with at most two decimal places.";return;
         }
+        if(draft.VatRate is decimal rate && (rate is <0 or >100 || decimal.Round(rate,2)!=rate)){
+            error="Use a VAT rate from 0 to 100 with up to two decimals.";return;
+        }
         if(Kind!=Shop.Products && string.IsNullOrWhiteSpace(draft.Ingredients)){
             error="Enter the ingredients for this item.";return;
         }
+        if(pending!=null && draft.Cover==pending.Id)draft.Cover=Site.RememberImage(pending.Source,pending.Name);
+        pending=null;
         if(existing)Catalog.Products[Catalog.Products.FindIndex(p=>p.Id==draft.Id)]=draft;
         else Catalog.Products.Add(draft);
         draft=null;await Notify();

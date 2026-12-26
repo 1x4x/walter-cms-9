@@ -170,3 +170,19 @@ Open **Commerce** and select **Products**, **Catering Products**, or **Food Prod
 The webhook URL is saved immediately in a private plaintext file under `Data/Webhooks`. Protect this folder and its backups. To supply the webhook through server configuration instead, set `Orders__Products__DiscordWebhook`, `Orders__Catering__DiscordWebhook`, or `Orders__Food__DiscordWebhook`. Server settings override file settings. The Contact form webhook is independent.
 
 A newly saved order triggers one background delivery attempt with the shop, order number, quantity, total, currency, and payment status. Customer details are omitted. Stripe notifications indicate pending payment, including for abandoned checkouts. Check payment in Orders before shipping. Payment and shipping updates do not send new order alerts. Failed deliveries are logged without URLs and do not block checkout. The queue is in memory and does not retry.
+
+### Catalog images
+
+In Products, Catering Products or Food Products, open **Add product** or edit an item. Upload a PNG, JPEG or WebP up to 1 MB, or select a thumbnail from the shared image library. **Apply** keeps the selected upload in the library. **Save changes** persists the catalog and images. Removing a cover leaves the saved image available for reuse.
+
+### Order images
+
+In Product Orders, Catering Orders or Food Orders, expand an order and select **Add image** or **Edit image**. Upload one PNG, JPEG or WebP up to 1 MB or select an existing library image. Select **Save image** to store the attachment immediately. To delete it, use **Remove image** and then **Save image**. A new order upload remains private to that order and does not change the public catalog or shared library.
+
+### Quantities and included VAT
+
+Use the quantity field or plus and minus buttons to choose 1–99 units per item. The remove button deletes a line. Each catalog has an editable default VAT rate. The initial examples are 25% for Products, 12% for Catering and 6% for takeaway Food. Check rates before selling. These are configurable assumptions, with no automatic classification or jurisdiction lookup. In the item editor, leave VAT blank to inherit the catalog rate or enter an override, including zero.
+
+Prices include VAT. For each rate the basket calculates the VAT portion as gross × rate / (100 + rate), rounded to two decimals. The breakdown does not increase the checkout total. New orders retain the rate on each line. Older orders without saved rates keep their original totals.
+
+![Food basket with seven pizzas and included VAT](docs/screenshots/basket.png)
