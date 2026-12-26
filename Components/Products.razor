@@ -1,8 +1,11 @@
 @inject IJSRuntime JS
 <div class="portfolio">
-    <h2>Products</h2>
-    @if(Site.Products.Count==0){
-        @if(Editing){<button class="add" @onclick:stopPropagation @onclick="Manage">+ Add product</button>}
+    <h2>@Part.Text</h2>
+    @if(Editing){
+        <button class="choose-products" @onclick:stopPropagation @onclick="Configure">Choose products · @(Part.ProductIds==null?"All":visible.Count.ToString())</button>
+    }
+    @if(visible.Count==0){
+        @if(Editing && Catalog.Products.Count==0){<button class="add" @onclick:stopPropagation @onclick="Manage">+ Add product</button>}
         else{<p>No products available.</p>}
     }
     @if(Categories.Any()){
@@ -14,14 +17,15 @@
         </div>
     }
     <div class="project-grid">
-        @foreach(var p in Site.Products.Where(p=>filter==null||p.Category==filter)){
+        @foreach(var p in visible.Where(p=>filter==null||p.Category==filter)){
             <div class="project-card product">
                 <button class="product-details" @onclick:stopPropagation @onclick="()=>Show(p)">
                     @if(p.Cover!=""){<img src="@Site.ImageSource(p.Cover)" draggable="false" alt=""/>}
                     <span class="project-copy"><span class="project-name">@p.Name</span>
-                    <span>@p.Price.ToString("0.00") @Site.Currency</span></span>
+                    @if(Kind!=Shop.Products){<span class="ingredients">Ingredients: @p.Ingredients</span>}
+                    <span>@p.Price.ToString("0.00") @Catalog.Currency</span></span>
                 </button>
-                <button class="primary" @onclick:stopPropagation @onclick="()=>Add.InvokeAsync(p)">Add to basket</button>
+                <button class="primary" @onclick:stopPropagation @onclick="()=>Add.InvokeAsync(p)">@(Kind==Shop.Products?"Add to basket":"Add to "+Kind+" basket")</button>
             </div>
         }
     </div>
@@ -32,12 +36,15 @@
             <section><h2>@item.Name</h2><div class="push"></div><button aria-label="Close" @onclick="Dismiss">✕</button></section>
             @if(item.Cover!=""){<img class="banner-preview" src="@Site.ImageSource(item.Cover)" alt=""/>}
             <div class="copy">@item.Description</div>
-            <footer>@item.Price.ToString("0.00") @Site.Currency
-            <button class="primary" @onclick="async ()=>{await Dismiss();await Add.InvokeAsync(item);}">Add to basket</button></footer>
+            @if(Kind!=Shop.Products){<h3>Ingredients</h3><div class="copy">@item.Ingredients</div>}
+            <footer>@item.Price.ToString("0.00") @Catalog.Currency
+            <button class="primary" @onclick="async ()=>{await Dismiss();await Add.InvokeAsync(item);}">@(Kind==Shop.Products?"Add to basket":"Add to "+Kind+" basket")</button></footer>
         </div>
     }
 </dialog>
-@code{
+@code {
+    [Parameter,EditorRequired] public Shop Kind {get;set;}
+    Catalog Catalog=>Site.For(Kind);
     ElementReference dialog;
     bool opening;
     void Show(Product product){selected=product;opening=true;}
@@ -51,10 +58,14 @@
     [Parameter] public bool Editing {get;set;}
     [Parameter] public EventCallback Manage {get;set;}
     [Parameter] public EventCallback<Product> Add {get;set;}
+    [Parameter,EditorRequired] public Block Part {get;set;}=default!;
+    [Parameter] public EventCallback Configure {get;set;}
+    List<Product> visible=[];
     string? filter;
     Product? selected;
-    IEnumerable<string> Categories=>Site.Products.Select(p=>p.Category).Where(x=>x!="").Distinct().Order();
+    IEnumerable<string> Categories=>visible.Select(p=>p.Category).Where(x=>x!="").Distinct().Order();
     protected override void OnParametersSet(){
+        visible=Catalog.Products.Where(p=>Part.ProductIds?.Contains(p.Id)??true).ToList();
         if(filter!=null&&!Categories.Contains(filter))filter=null;
     }
 }

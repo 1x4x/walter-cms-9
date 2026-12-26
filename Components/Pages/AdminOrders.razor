@@ -1,14 +1,20 @@
 @page "/admin/orders"
+@page "/admin/orders/{Channel}"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inject OrderStore Orders
 @inject IConfiguration Config
-<PageTitle>Orders · Walter</PageTitle>
+<PageTitle>@shop.Label() Orders · Walter</PageTitle>
 <div class="shop-page">
     <section><a href="/">← Page builder</a><div class="push"></div>
     @if(!string.IsNullOrEmpty(Config["Admin:Password"])){
         <form action="/admin/signout" method="post"><AntiforgeryToken/><button>Sign out</button></form>
     }</section>
-    <section><h2>Orders (@orders.Count)</h2><div class="push"></div><button @onclick="Load">Refresh</button></section>
+    <div class="order-tabs">
+        @foreach(var tab in Shops.All){
+            <a class="@(tab==shop?"active":"")" href="@tab.OrdersPath()">@tab.Label() Orders</a>
+        }
+    </div>
+    <section><h2>@shop.Label() Orders (@orders.Count)</h2><div class="push"></div><button @onclick="Load">Refresh</button></section>
     <p>Manual orders require payment arrangements with the customer. Only ship Stripe orders marked paid.</p>
     <p>Changing a shipping status does not issue a refund or contact the carrier.</p>
     @if(orders.Count==0){<p>No orders yet.</p>}
@@ -20,7 +26,9 @@
             <div>@order.Address.Name<br/>@order.Address.Street<br/>@order.Address.PostalCode @order.Address.City<br/>@order.Address.Country<br/>@order.Address.Email</div>
             <hr/>
             @foreach(var line in order.Lines){
-                <div class="line"><span>@line.Quantity × @line.Name</span><span>@((line.Quantity*line.Price).ToString("0.00")) @order.Currency</span></div>
+                <div class="line"><span>@line.Quantity × @line.Name
+                @if(!string.IsNullOrEmpty(line.Ingredients)){<br/><small>Ingredients: @line.Ingredients</small>}
+                </span><span>@((line.Quantity*line.Price).ToString("0.00")) @order.Currency</span></div>
             }
             @if(order.CanShip){
                 var draft=edits[order.Id];
@@ -44,14 +52,20 @@
     List<Purchase> orders=[];
     Dictionary<Guid,Draft> edits=[];
     string status="";
-    protected override void OnInitialized()=>Load();
+    [Parameter] public string? Channel {get;set;}
+    Shop shop;
+    protected override void OnParametersSet(){
+        shop=Channel?.ToLowerInvariant() switch {"food"=>Shop.Food,"catering"=>Shop.Catering,_=>Shop.Products};
+        status="";
+        Load();
+    }
     void Load(){
-        orders=Orders.List();
+        orders=Orders.List(shop);
         edits=orders.ToDictionary(o=>o.Id,o=>new Draft(o));
     }
     void SaveOrder(Purchase o,Draft draft){
-        Orders.Update(o.Id,draft.State,draft.Tracking,draft.Received);
-        orders=Orders.List();
+        Orders.Update(shop,o.Id,draft.State,draft.Tracking,draft.Received);
+        orders=Orders.List(shop);
         foreach(var item in orders) edits.TryAdd(item.Id,new Draft(item));
         status=$"Order #{o.Number} updated.";
     }

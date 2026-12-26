@@ -5,6 +5,8 @@ public sealed record PortfolioProject(string Name, string Summary, string Detail
 
 public record Link(string Title, string Url);
 public class Block(string kind, string text="", string url="", string caption=""){
+ // Null includes future products. An empty set intentionally displays none.
+ public HashSet<Guid>? ProductIds {get;init;}
  public ContactContent? Contact {get;init;}
  public AboutContent? About {get;init;}
  public ExperienceContent? Experience {get;init;}
@@ -22,7 +24,7 @@ public class Sheet(string title, int layout)
     public List<Block>[] Rows {get;set;}=[[],[],[],[]];
 }
 public record ImageAsset(string Id, string Name, string Source);
-public class Site
+public class Site : Catalog
 {
     [System.Text.Json.Serialization.JsonPropertyName("Banners")]
     public List<ImageAsset> Library {get;set;}=[];
@@ -62,9 +64,12 @@ public class Site
     public string Ink {get;set;}="#f5f7fa";
     public string Background {get;set;}="#16191e";
     public string Border {get;set;}="#34383f";
-    public List<Product> Products {get;set;}=[];
-    public bool StripeEnabled {get;set;}
-    public string Currency {get;set;}="SEK";
+    public Catalog Catering {get;set;}=new();
+    public Catalog Food {get;set;}=new();
+    public Catalog For(Shop shop)=>shop switch{
+        Shop.Products=>this, Shop.Catering=>Catering, Shop.Food=>Food,
+        _=>throw new ArgumentOutOfRangeException(nameof(shop))
+    };
     public List<PortfolioProject> Projects {get;set;}=[];
     public List<Link> Menu {get;set;}=[];
     public List<Sheet> Pages {get;set;}=[];

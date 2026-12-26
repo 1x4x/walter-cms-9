@@ -13,9 +13,10 @@
         try{
             if(Session!=null&&await Orders.Verify(Id,Session)){
                 message=Orders.TestMode?"Test payment confirmed. No shipping.":"Payment confirmed. Thank you for your order!";
-                var json=await JS.InvokeAsync<string?>("sessionStorage.getItem","walter-cart");
+                var key=Orders.ReceiptShop(Id).BasketKey();
+                var json=await JS.InvokeAsync<string?>("sessionStorage.getItem",key);
                 if(json!=null && System.Text.Json.JsonSerializer.Deserialize<Basket.Cart>(json)?.Id==Id)
-                    await JS.InvokeVoidAsync("sessionStorage.removeItem","walter-cart");
+                    await JS.InvokeVoidAsync("sessionStorage.removeItem",key);
             }
         }catch(Exception ex) when(ex is Stripe.StripeException or JSException or System.Text.Json.JsonException or HttpRequestException){}
         StateHasChanged();

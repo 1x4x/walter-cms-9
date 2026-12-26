@@ -120,16 +120,32 @@ Drag **About** into a page to add the two cards from the [portfolio About sectio
 
 ![About Me biography and highlights](docs/screenshots/about.png)
 
-## Products and orders
+## Products, Catering and Food
 
-1. Open **Manage products**. Choose the shop currency (SEK by default) and add a name, price, category, description and optional image for each product. The price is the final amount. Include any applicable tax and delivery costs. Changing the currency does not convert prices.
-2. Drag **Products** onto a page. All instances use the same catalog. Select **Save changes**. Preview lets you test the basket without creating an order.
+These three page parts operate independently. Open the corresponding catalog under **Commerce**. The adjacent **Orders** link opens that catalog’s orders in a new tab.
+
+| Page part | Catalog | Visitor basket | Admin orders |
+| --- | --- | --- | --- |
+| Products | Products | Product Basket | `/admin/orders` |
+| Catering | Catering Products | Catering Basket | `/admin/orders/catering` |
+| Food | Food Products | Food Basket | `/admin/orders/food` |
+
+Each catalog has its own currency, Stripe on/off switch, category filters and per-section product selections. The image library and server-side Stripe account are shared. Enabling Stripe for one catalog leaves the other two unchanged. Customers check out each basket separately. Ingredients are required for Catering and Food, appear on cards and in the detail view and basket, and are copied into the order at checkout.
+
+Existing products and orders stay in their original locations. Catering and Food orders use `Data/Orders/Catering` and `Data/Orders/Food`. Use the latest editor to avoid losing newer catalog fields when saving.
+
+### Set up a storefront
+
+1. Open the relevant catalog under **Commerce**. Choose the shop currency (SEK by default) and add a name, price, category, description and optional image for each product. The price is the final amount. Include any applicable tax and delivery costs. Changing the currency does not convert prices.
+2. Drag **Products**, **Catering**, or **Food** onto a page. Each placement shares the catalog and basket but has its own heading and product selection. Click **Choose products** on a part, switch to **Selected products**, check the items for that location and click **Apply**. Use **All products** to include future additions automatically. Select **Save changes**. Preview lets you test the basket without creating an order.
 3. Open the saved visitor page, for example `/p/home`. Customers can filter categories, open product details, add products, change quantities and enter a delivery address. The basket stores IDs and quantities in the browser tab. Prices are checked on the server.
 4. Open **Orders** at `/admin/orders` and expand an order to see its items, delivery address and email. Refresh for new orders. Record manual payment, change fulfillment status and enter a carrier or tracking number. Customer correspondence, shipping labels, carrier bookings and refunds are handled separately.
 
 Orders are stored in `Data/Orders`, outside the public directory. Protect and back up the entire Data folder, including orders and contact messages. Use one app instance per folder. Do not mix editor versions.
 
 ![Checkout with sample delivery details](docs/screenshots/checkout.png)
+
+![Choose products for one section](docs/screenshots/product-selection.png)
 
 ### Payments
 
@@ -143,6 +159,6 @@ For [Stripe Checkout](https://docs.stripe.com/checkout/fulfillment), start with 
 | `Stripe__WebhookSecret` | Signing secret for this webhook endpoint |
 | `Stripe__PublicUrl` | Public HTTPS origin without a path, or localhost in test mode |
 
-Register `/stripe/webhook` in Stripe for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, and `checkout.session.expired`. Use the Stripe CLI to forward these events for local testing. In **Manage products**, select **Enable Stripe payments** and save changes. Use a published visitor page for payment testing. Confirm webhook delivery before accepting live payments.
+Register `/stripe/webhook` in Stripe for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, and `checkout.session.expired`. Use the Stripe CLI to forward these events for local testing. In each chosen catalog, select **Enable Stripe payments** and save changes. Use a published visitor page for payment testing. Confirm webhook delivery before accepting live payments.
 
 The app creates a pending order before redirecting to Stripe. Only a verified paid session matching the order, currency and total can mark it paid. Test payments cannot be shipped. Abandoned orders may remain pending until Stripe marks them expired. A shipping cancellation does not reverse a payment.

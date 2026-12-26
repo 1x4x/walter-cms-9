@@ -14,8 +14,13 @@
 <button @onclick='()=>logoOpen=true'>@Icon("shapes") Logo</button>
 <button @onclick='()=>Open("Navigation")'>@Icon("menu") Navigation</button>
 <button @onclick="()=>projectsOpen=true">@Icon("projects") Manage projects</button>
-<button @onclick="()=>productsOpen=true">@Icon("shopping-bag") Manage products</button>
-<a class="order-link" href="/admin/orders" target="_blank" rel="noopener">@Icon("package") Orders</a>
+<label>Commerce</label>
+@foreach(var shop in Shops.All){
+    <div class="store-links">
+        <button @onclick="()=>managing=shop" title="Manage @shop.CatalogTitle()">@Icon(shop.Icon()) @shop.CatalogTitle()</button>
+        <a href="@shop.OrdersPath()" title="@shop.Label() Orders" aria-label="@shop.Label() Orders" target="_blank" rel="noopener">Orders</a>
+    </div>
+}
 <div class="accent-setting">
     <label for="accent">Accent color</label>
     <input id="accent" type="color" value="@site.Accent" @oninput="e=>SetAccent(e.Value?.ToString())"/>
@@ -59,8 +64,13 @@
 <a class="@(l.Url==page.Path?"current":"")" href="@l.Url" @onclick:preventDefault="@(Slug==null && site.Pages.Any(p=>p.Path==l.Url))" @onclick="()=>Follow(l.Url)">@l.Title</a>
 }
 @if(Editing){<button title="Edit navigation" @onclick='()=>Open("Navigation")'>@Icon("pencil")</button>}
-@if(!Editing && (site.Products.Count>0 || basketCount>0)){
-<button class="basket-open" @onclick="()=>basket?.Show()">@Icon("shopping-bag") Basket (@basketCount)</button>
+@if(!Editing){
+    @foreach(var shop in Shops.All){
+        var state=baskets[shop];
+        @if(site.For(shop).Products.Count>0 || state.Count>0){
+            <button class="basket-open" @onclick="()=>state.Component?.Show()">@Icon(shop.Icon()) @shop.Label() Basket (@state.Count)</button>
+        }
+    }
 }
 </nav>
 @Column(0)
@@ -72,10 +82,13 @@
 </div>
 </main>
 @if(!Editing){
-<Basket @ref="basket" Site="site" Preview="preview" CountChanged="n=>basketCount=n"/>
+    @foreach(var shop in Shops.All){
+        var state=baskets[shop];
+        <Basket @key="shop" @ref="state.Component" Kind="shop" Site="site" Preview="preview" CountChanged="n=>state.Count=n"/>
+    }
 }
-@if(productsOpen && Editing){
-<ProductEditor Site="site" Changed="Dirty" Closed="()=>productsOpen=false"/>
+@if(managing is Shop activeShop && Editing){
+<ProductEditor Kind="activeShop" Site="site" Changed="Dirty" Closed="()=>managing=null"/>
 }
 @if(projectsOpen){
 <ProjectEditor Site="site" Changed="Dirty" Closed="()=>projectsOpen=false"/>
@@ -83,7 +96,9 @@
 @if(logoOpen){
 <LogoEditor Site="site" Changed="Dirty" Closed="()=>logoOpen=false"/>
 }
-@if(modal!=""){
+@if(modal is "Products" or "Catering" or "Food"){
+    <ProductSelection Kind="Enum.Parse<Shop>(modal)" Site="site" Part="editing!" Applied="ApplyProducts" Changed="Dirty" Closed="Close"/>
+}else if(modal!=""){
 <div class="veil"><article class="@(modal is "About" or "Experience" or "Home" or "Table" or "Banner" or "Image"?"wide":"")" role="dialog" aria-label="@modal">
 <section><h2>@modal</h2><div class="push"></div><button title="Close" @onclick="Close">@Icon("x")</button></section>
 @if(modal=="New page"||modal=="Page settings"){
@@ -214,8 +229,9 @@ case "About":<PortfolioAbout Content="@(item.About??new AboutContent())"/>break;
 case "Experience":<ExperienceTimeline Content="@(item.Experience??new ExperienceContent())"/>break;
 case "Home":<PortfolioHome Content="@(item.Hero??new HeroContent())" Site="site" Page="page" Editing="Editing" Preview="preview" Follow="Follow"/>break;
 case "Banner":<div class="banner"><img draggable="false" src="@site.ImageSource(item.Url)" alt=""/><h1>@item.Text</h1><div>@item.Caption</div></div>break;
-case "Products":
-    <Products Site="site" Editing="Editing" Manage="()=>productsOpen=true" Add="AddProduct"/>
+case "Products":case "Catering":case "Food":
+    var kind=Enum.Parse<Shop>(item.Kind);
+    <Products Kind="kind" Site="site" Part="item" Configure="()=>Edit(item,col)" Editing="Editing" Manage="()=>managing=kind" Add="p=>AddProduct(kind,p)"/>
     break;
 case "Projects":
     <ProjectList Site="site" CanEdit="Editing" Manage="()=>projectsOpen=true"/>

@@ -1,0 +1,76 @@
+@if(managing){
+    <ProductEditor Kind="Kind" Site="Site" Changed="Changed" Closed="ReturnToSelection"/>
+}else{
+    <div class="veil">
+        <article class="wide" role="dialog" aria-label="Choose products">
+            <section>
+                <h2>Choose @Kind.CatalogTitle()</h2><div class="push"></div>
+                <button aria-label="Close" @onclick="Closed">✕</button>
+            </section>
+            <label for="part-heading">Section heading</label>
+            <input id="part-heading" @bind="heading" maxlength="100"/>
+            <div class="modes">
+                <button class="@(all?"active":"")" @onclick="()=>all=true">All products</button>
+                <button class="@(!all?"active":"")" @onclick="()=>all=false">Selected products</button>
+            </div>
+            @if(all){
+                <p>This section includes all @Catalog.Products.Count products and any added later.</p>
+            }else{
+                <p>Only checked products appear here. Other sections keep their own selections.</p>
+                <input type="search" aria-label="Search products" placeholder="Search by name or category" @bind="query" @bind:event="oninput"/>
+                <div class="actions">
+                    <span aria-live="polite">@ids.Count of @Catalog.Products.Count selected</span>
+                    <button @onclick="()=>ids.UnionWith(Matches.Select(p=>p.Id))">@(query==""?"Select all":"Select matches")</button>
+                    <button @onclick="ids.Clear">Clear all</button>
+                </div>
+                <div class="choices">
+                    @foreach(var product in Matches){
+                        <label @key="product.Id">
+                            <input type="checkbox" checked="@ids.Contains(product.Id)" @onchange="e=>Toggle(product.Id,e.Value is true)"/>
+                            @if(product.Cover!=""){<img src="@Site.ImageSource(product.Cover)" alt=""/>}
+                            <span>@product.Name<small>@product.Category</small></span>
+                            <span>@product.Price.ToString("0.00") @Catalog.Currency</span>
+                        </label>
+                    }
+                    @if(!Matches.Any()){<p>@(Catalog.Products.Count==0?"Add products to the catalog first.":"No matching products.")</p>}
+                </div>
+            }
+            <footer>
+                <button @onclick="()=>managing=true">Manage catalog</button>
+                <div class="push"></div>
+                <button @onclick="Closed">Cancel</button>
+                <button class="primary" @onclick="Apply">Apply</button>
+            </footer>
+        </article>
+    </div>
+}
+@code {
+    [Parameter,EditorRequired] public Shop Kind {get;set;}
+    Catalog Catalog=>Site.For(Kind);
+    [Parameter,EditorRequired] public Site Site {get;set;}=default!;
+    [Parameter,EditorRequired] public Block Part {get;set;}=default!;
+    [Parameter] public EventCallback<Block> Applied {get;set;}
+    [Parameter] public EventCallback Changed {get;set;}
+    [Parameter] public EventCallback Closed {get;set;}
+    string heading="",query="";
+    HashSet<Guid> ids=[];
+    bool all,managing;
+    IEnumerable<Product> Matches=>Catalog.Products.Where(p=>p.Name.Contains(query.Trim(),StringComparison.OrdinalIgnoreCase)
+        || p.Category.Contains(query.Trim(),StringComparison.OrdinalIgnoreCase));
+
+    protected override void OnInitialized(){
+        heading=Part.Text;
+        all=Part.ProductIds==null;
+        ids=Catalog.Products.Where(p=>Part.ProductIds?.Contains(p.Id)==true).Select(p=>p.Id).ToHashSet();
+    }
+    void Toggle(Guid id,bool include){
+        if(include)ids.Add(id);else ids.Remove(id);
+    }
+    void ReturnToSelection(){
+        ids.IntersectWith(Catalog.Products.Select(p=>p.Id));
+        managing=false;
+    }
+    Task Apply()=>Applied.InvokeAsync(new Block(Kind.ToString(),string.IsNullOrWhiteSpace(heading)?Kind.CatalogTitle():heading.Trim()){
+        ProductIds=all?null:ids
+    });
+}

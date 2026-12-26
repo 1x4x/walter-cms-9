@@ -168,3 +168,13 @@ body:has(.project-dialog[open]){overflow:hidden}
 .address .hero-fields{grid-template-columns:1fr 1fr}
 .address .hero-fields div{min-width:0}
 body:has(.veil){overflow:hidden}
+.choose-products{margin-bottom:16px;color:var(--highlight)}
+.store-links,.order-tabs{display:flex;align-items:center;gap:4px}
+.store-links button{background:transparent;border:0;text-align:left;justify-content:flex-start;padding:10px 6px;flex:1;font-size:13px;color:#c5cad6}
+.store-links button:hover,.order-tabs a:hover{background:#323640}
+.store-links a{font-size:12px;color:var(--highlight);padding:6px 3px}
+.store-links a:hover{text-decoration:underline}
+.order-tabs{flex-wrap:wrap;margin-bottom:24px}
+.order-tabs a{padding:10px 14px;border:1px solid var(--border);border-radius:8px}
+.ingredients{font-size:13px;white-space:pre-line}
+nav:has(.basket-open){gap:14px}

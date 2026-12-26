@@ -3,8 +3,8 @@
 @inject IJSRuntime JS
 @if(open){
 <div class="veil">
-<article role="dialog" aria-label="Basket">
-<section><h2>@(number!=""?"Order received":checkout?"Checkout":"Shopping basket")</h2>
+<article role="dialog" aria-label="@Kind.Label() Basket">
+<section><h2>@Kind.Label() @(number!=""?"Order received":checkout?"Checkout":"Basket")</h2>
 <div class="push"></div><button disabled="@busy" aria-label="Close basket" @onclick="Close">✕</button></section>
 @if(number!=""){
     <h3>Order #@number</h3><p>Your order is recorded. No payment has been taken. The shop will contact you to arrange payment and delivery.</p>
@@ -14,7 +14,8 @@
     @foreach(var item in Items){
         var qty=cart.Quantities[item.Id];
         <div class="basket-line">
-            <div>@item.Name<br/><small>@qty × @Money(item.Price)</small></div>
+            <div>@item.Name<br/>
+            @if(Kind!=Shop.Products){<small>Ingredients: @item.Ingredients</small><br/>}<small>@qty × @Money(item.Price)</small></div>
             @if(!checkout){
                 <div>
                     <button aria-label="Decrease quantity" @onclick="()=>Change(item,-1)">−</button>
@@ -38,9 +39,9 @@
                 <div><label for="city">City / region</label><input id="city" required maxlength="200" autocomplete="address-level2" @bind="address.City"/></div>
             </div>
             <label for="country">Country</label><input id="country" required maxlength="200" autocomplete="country-name" @bind="address.Country"/>
-            <p>@(Preview?"Preview only. No order or payment will be created.":Site.StripeEnabled?(Orders.TestMode?"Stripe test checkout. No real payment or shipment.":"Continue to Stripe to pay securely."):"No online payment. The shop will contact you to arrange payment and shipping.")</p>
+            <p>@(Preview?"Preview only. No order or payment will be created.":Catalog.StripeEnabled?(Orders.TestMode?"Stripe test checkout. No real payment or shipment.":"Continue to Stripe to pay securely."):"No online payment. The shop will contact you to arrange payment and shipping.")</p>
             <footer><button type="button" @onclick="()=>checkout=false">Back</button>
-            <button type="submit" class="primary">@(busy?"Please wait…":Site.StripeEnabled?"Pay with Stripe":"Place order")</button></footer>
+            <button type="submit" class="primary">@(busy?"Please wait…":Catalog.StripeEnabled?"Pay with Stripe":"Place order")</button></footer>
             </fieldset>
         </form>
     }else{
@@ -51,7 +52,9 @@
 </article>
 </div>
 }
-@code{
+@code {
+    [Parameter,EditorRequired] public Shop Kind {get;set;}
+    Catalog Catalog=>Site.For(Kind);
     [Parameter,EditorRequired] public Site Site {get;set;}=default!;
     [Parameter] public bool Preview {get;set;}
     [Parameter] public EventCallback<int> CountChanged {get;set;}
@@ -63,12 +66,12 @@
     DeliveryAddress address=new();
     bool open,checkout,busy;
     string error="",number="";
-    List<Product> Items=>Site.Products.Where(p=>cart.Quantities.GetValueOrDefault(p.Id)>0).ToList();
-    string Money(decimal amt)=>amt.ToString("0.00")+" "+Site.Currency;
+    List<Product> Items=>Catalog.Products.Where(p=>cart.Quantities.GetValueOrDefault(p.Id)>0).ToList();
+    string Money(decimal amt)=>amt.ToString("0.00")+" "+Catalog.Currency;
     protected override async Task OnAfterRenderAsync(bool firstRender){
         if(!firstRender||Preview)return;
         try{
-            var json=await JS.InvokeAsync<string?>("sessionStorage.getItem","walter-cart");
+            var json=await JS.InvokeAsync<string?>("sessionStorage.getItem",Kind.BasketKey());
             if(json!=null)cart=System.Text.Json.JsonSerializer.Deserialize<Cart>(json)??new();
             cart.Quantities=Items.Where(p=>cart.Quantities[p.Id]<=99).ToDictionary(p=>p.Id,p=>cart.Quantities[p.Id]);
         }catch(Exception ex) when(ex is JSException or System.Text.Json.JsonException or NullReferenceException){cart=new();}
@@ -79,7 +82,7 @@
     }
     async Task Persist(){
         if(!Preview){
-            try{await JS.InvokeVoidAsync("sessionStorage.setItem","walter-cart",System.Text.Json.JsonSerializer.Serialize(cart));}
+            try{await JS.InvokeVoidAsync("sessionStorage.setItem",Kind.BasketKey(),System.Text.Json.JsonSerializer.Serialize(cart));}
             catch(JSException){error="Basket storage is unavailable in this tab.";}
         }
         await CountChanged.InvokeAsync(cart.Quantities.Values.Sum());
@@ -98,7 +101,7 @@
         if(Preview){error="Preview only. No order was placed.";return;}
         busy=true;error="";
         try{
-            var order=await Orders.Place(cart.Id,Site,cart.Quantities,address,new Uri(Nav.Uri).AbsolutePath);
+            var order=await Orders.Place(Kind,cart.Id,Catalog,cart.Quantities,address,new Uri(Nav.Uri).AbsolutePath);
             if(order.Payment=="Pending"){Nav.NavigateTo(order.CheckoutUrl,true);return;}
             number=order.Number;cart=new();address=new();await Persist();
         }
