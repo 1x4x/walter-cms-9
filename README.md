@@ -220,3 +220,9 @@ The CMS rebuilds missing files from the site JSON at startup. Existing uploaded 
 Drag **Gallery** onto a page, click **Add gallery photos**, and upload up to 30 PNG, JPEG or WebP files at a time (1 MB each). Choose photos from the dedicated gallery library, add optional captions and use the arrows to reorder. Removing a photo from one gallery keeps it available for reuse. Click **Apply**, then **Save changes**. The CMS writes files to `Data/Images/gallery` and keeps the originals in the site JSON.
 
 Visitors can click a photo to enlarge it, browse with the arrow keys and press Escape to close. Link to the first gallery on the home page with `/#gallery`, or append `#gallery` to another page’s public URL.
+
+### Dagens Lunch
+
+Drag **Dagens Lunch** onto a page. Choose a permanent list of dishes or a dated Monday–Friday calendar. In calendar mode, use the arrows to change weeks and select a date to enter up to ten dishes with prices in kronor. Blank rows are hidden. Each date is independent and menus do not repeat. Visitors see the current Stockholm workday by default, or next Monday on weekends. Click the week heading to return to that date.
+
+Edit the serving hours and bold footer shared across the menu. **Apply** and **Save changes** publish the menu. Switching modes retains both lists.

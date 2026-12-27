@@ -1,0 +1,90 @@
+<div class="veil">
+<article class="wide" role="dialog" aria-label="Dagens Lunch">
+    <section><h2>Dagens Lunch</h2><div class="push"></div><button aria-label="Close" @onclick="Closed">✕</button></section>
+    <label for="lunch-mode">Menu type</label>
+    <select id="lunch-mode" value="@(menu.Weekdays?"true":"false")" @onchange="SetMode">
+        <option value="false">Permanent menu</option>
+        <option value="true">Lunch calendar · Monday–Friday</option>
+    </select>
+    <label for="lunch-hours">Top row · serving hours</label>
+    <input id="lunch-hours" @bind="menu.Hours"/>
+    @if(menu.Weekdays){
+        <p>Each date has its own menu. Empty rows stay hidden. Select the week heading to return to the current workday.</p>
+        <LunchCalendar Date="date" DateChanged="SelectDay" Counts="Count"/>
+    }
+    <section><h3>@(menu.Weekdays?date.ToString("dddd d MMM yyyy",System.Globalization.CultureInfo.GetCultureInfo("sv-SE")):"Lunch items") (@Rows.Count(Filled))</h3><div class="push"></div>
+        <button disabled="@(menu.Weekdays && Rows.Count>=10)" @onclick="Add">+ Add dish</button>
+    </section>
+    @for(int i=0;i<Rows.Count;i++){
+        var row=Rows[i];
+        var index=i;
+        <div class="lunch-entry" @key="row">
+            <input aria-label="Dish @(i+1)" placeholder="Dish name" @bind="row.Name"/>
+            <input aria-label="Price @(i+1)" placeholder="Price (kr)" type="number" step="0.01" min="0" @bind="row.Price"/>
+            <div>
+                <button aria-label="Move up" disabled="@(i==0)" @onclick="()=>Move(index,-1)">↑</button>
+                <button aria-label="Move down" disabled="@(i==Rows.Count-1)" @onclick="()=>Move(index,1)">↓</button>
+                <button aria-label="Remove dish" @onclick="()=>Rows.Remove(row)">✕</button>
+            </div>
+        </div>
+    }
+    <label for="lunch-note">Bottom row · extra information (bold)</label>
+    <input id="lunch-note" @bind="menu.Note"/>
+    @if(error!=""){<p role="alert" class="danger">@error</p>}
+    <footer><button @onclick="Closed">Cancel</button><button class="primary" @onclick="Apply">Apply</button></footer>
+</article>
+</div>
+@code {
+    [Parameter,EditorRequired] public Block Part {get;set;}=default!;
+    [Parameter] public EventCallback<Block> Applied {get;set;}
+    [Parameter] public EventCallback Closed {get;set;}
+    LunchMenu menu=new();
+    string error="";
+    DateOnly date=LunchMenu.Today();
+    int Count(DateOnly day)=>menu.Calendar.GetValueOrDefault(day)?.Count(Filled)??0;
+    List<LunchItem> Rows=>menu.Weekdays?menu.Calendar[date]:menu.Items;
+    static bool Filled(LunchItem x)=>!string.IsNullOrWhiteSpace(x.Name) || x.Price!=null;
+    static List<LunchItem> Copy(IEnumerable<LunchItem> items)=>
+        items.Where(Filled).Select(x=>new LunchItem{Name=x.Name.Trim(),Price=x.Price}).ToList();
+    protected override void OnInitialized(){
+        if(Part.Lunch is {} saved){
+            menu=new LunchMenu{Hours=saved.Hours,Note=saved.Note,Weekdays=saved.Weekdays,
+                Items=Copy(saved.Items),Calendar=saved.Calendar.ToDictionary(k=>k.Key,k=>Copy(k.Value))};
+        }
+        ChangeMode();
+    }
+    void SetMode(ChangeEventArgs args){
+        menu.Weekdays=args.Value?.ToString()=="true";
+        ChangeMode();
+    }
+    void ChangeMode(){
+        error="";
+        if(menu.Weekdays)SelectDay(date);
+        else if(Rows.Count==0)Add();
+    }
+    void SelectDay(DateOnly value){
+        date=value;error="";
+        menu.Calendar.TryAdd(date,[]);
+        while(Rows.Count<10)Add();
+    }
+    void Add()=>Rows.Add(new());
+    void Move(int i,int delta)=>(Rows[i],Rows[i+delta])=(Rows[i+delta],Rows[i]);
+    async Task Apply(){
+        if(!menu.Weekdays && !menu.Items.Any(Filled)){error="Add at least one dish.";return;}
+        foreach(var (key,list) in menu.Calendar.Append(new KeyValuePair<DateOnly,List<LunchItem>>(default,menu.Items))){
+            var invalid=list.FindIndex(x=>Filled(x) && (string.IsNullOrWhiteSpace(x.Name) ||
+                x.Price is not decimal price || price<0 || decimal.Round(price,2)!=price));
+            if(invalid<0)continue;
+            menu.Weekdays=key!=default;
+            if(menu.Weekdays)SelectDay(key);
+            error=$"Row {invalid+1} needs a dish name and a non-negative price with up to two decimals.";return;
+        }
+        menu.Items=Copy(menu.Items);
+        menu.Calendar=menu.Calendar.Where(k=>k.Value.Any(Filled)).ToDictionary(k=>k.Key,k=>Copy(k.Value));
+        menu.Hours=menu.Hours.Trim();
+        menu.Note=menu.Note.Trim();
+        if(menu.Note.Length>=4 && menu.Note.StartsWith("**") && menu.Note.EndsWith("**"))
+            menu.Note=menu.Note[2..^2].Trim();
+        await Applied.InvokeAsync(new Block("Dagens Lunch"){Lunch=menu});
+    }
+}

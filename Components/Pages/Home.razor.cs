@@ -40,7 +40,7 @@ public partial class Home{
     HeroContent hero=new();
     Block? picked,editing;
     static readonly string[] Colors=["Text","Background","Border"],Layouts=["Small / Big","Big / Small","Three equal","One column"];
-    static readonly (string,string)[] Parts=[("Home","house"),("About","user"),("Experience","briefcase"),("Contact","envelope"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Products","shopping-bag"),("Catering","utensils"),("Food","pizza"),("Table","table"),("Image","image"),("Gallery","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
+    static readonly (string,string)[] Parts=[("Home","house"),("About","user"),("Experience","briefcase"),("Contact","envelope"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Products","shopping-bag"),("Catering","utensils"),("Food","pizza"),("Dagens Lunch","utensils"),("Table","table"),("Image","image"),("Gallery","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
     protected override void OnParametersSet(){
         site=Db.Read();
         if(Builder)site.ImportImages();

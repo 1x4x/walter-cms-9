@@ -103,7 +103,9 @@
 @if(logoOpen){
 <LogoEditor Site="site" Changed="Dirty" Closed="()=>logoOpen=false"/>
 }
-@if(modal=="Gallery"){
+@if(modal=="Dagens Lunch"){
+    <LunchEditor Part="editing!" Applied="ApplyBlock" Closed="Close"/>
+}else if(modal=="Gallery"){
     <GalleryEditor Site="site" Part="editing!" Applied="ApplyBlock" Closed="Close"/>
 }else if(modal is "Products" or "Catering" or "Food"){
     <ProductSelection Kind="Enum.Parse<Shop>(modal)" Site="site" Part="editing!" Applied="ApplyBlock" Changed="Dirty" Closed="Close"/>
@@ -278,6 +280,7 @@ case "Projects":
 case "Table": @TableView(item.Text) break;
 case "Heading":<h2>@item.Text</h2>break;
 case "Text":<div class="copy">@item.Text</div>break;
+case "Dagens Lunch":<LunchTable Menu="item.Lunch" Editing="Editing"/>break;
 case "Gallery":<PhotoGallery Site="site" Part="item" Editing="Editing"/>break;
 case "Image":<img draggable="false" src="@site.ImageSource(item.Url)" alt="@item.Text"/>break;
 case "Button":<a class="cta" href="@item.Url" @onclick:preventDefault="@(Editing || (preview && site.Pages.Any(p=>p.Path==item.Url)))" @onclick="()=>{if(!Editing)Follow(item.Url);}">@item.Text @Icon("arrow-right")</a>break;

@@ -1,0 +1,27 @@
+<div class="lunch-calendar" @onclick:stopPropagation>
+    <div class="lunch-week">
+        <button aria-label="Föregående vecka" @onclick="()=>Change(Date.AddDays(-7))">‹</button>
+        <button title="Till aktuell vecka" @onclick="()=>Change(LunchMenu.Today())">
+            Vecka @System.Globalization.ISOWeek.GetWeekOfYear(Monday.ToDateTime(TimeOnly.MinValue)) · @Monday.ToString(Monday.Year==Monday.AddDays(4).Year?"d MMM":"d MMM yyyy",Sv) – @Monday.AddDays(4).ToString("d MMM yyyy",Sv)
+        </button>
+        <button aria-label="Nästa vecka" @onclick="()=>Change(Date.AddDays(7))">›</button>
+    </div>
+    <div class="lunch-days">
+        @for(int i=0;i<5;i++){
+            var date=Monday.AddDays(i);
+            <button aria-pressed="@(Date==date?"true":"false")" aria-label="@date.ToString("dddd d MMMM yyyy",Sv)" @onclick="()=>Change(date)">
+                <span>@date.ToString("ddd",Sv)</span>
+                <span>@date.Day</span>
+                @if(Counts!=null){<span>@Counts(date)/10</span>}
+            </button>
+        }
+    </div>
+</div>
+@code {
+    [Parameter] public DateOnly Date {get;set;}
+    [Parameter] public EventCallback<DateOnly> DateChanged {get;set;}
+    [Parameter] public Func<DateOnly,int>? Counts {get;set;}
+    DateOnly Monday=>Date.AddDays(1-(int)Date.DayOfWeek);
+    static readonly System.Globalization.CultureInfo Sv=System.Globalization.CultureInfo.GetCultureInfo("sv-SE");
+    Task Change(DateOnly date)=>DateChanged.InvokeAsync(date);
+}

@@ -62,6 +62,7 @@ h1{font-size:clamp(32px,5.1cqw,84px);line-height:1.1;letter-spacing:-.045em;marg
 .part{position:relative}
 .part>img{width:100%;border-radius:10px;display:block}
 .part h2{font-size:clamp(24px,3cqw,44px);letter-spacing:-.03em}
+.part>.copy{padding-inline:10px}
 .copy,blockquote{font-size:16px;line-height:1.65;white-space:pre-wrap}
 blockquote{border-left:3px solid var(--accent);margin:0;padding:10px 20px}
 .tools,.hint,.exit{background:#242730;box-shadow:0 3px 16px #0006;border-radius:7px;z-index:2}
@@ -273,3 +274,29 @@ body:has(.photo-viewer[open]){overflow:hidden}
 .gallery-entry input{min-width:0;flex:1;margin:0}
 .gallery-entry button{padding:8px}
 @media(max-width:530px){.gallery-entry{flex-wrap:wrap}.gallery-entry input{flex-basis:60%}}
+.lunch{max-width:780px;margin:0 auto;padding:clamp(10px,3cqw,38px)}
+.lunch table{width:100%;border-spacing:0;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#1e212a;font-size:16px}
+.lunch caption{font-size:clamp(25px,3cqw,38px);font-weight:650;margin-bottom:16px}
+.lunch th,.lunch td{padding:14px clamp(10px,2cqw,22px);line-height:1.45}
+.lunch thead,.lunch tfoot{background:color-mix(in srgb,var(--accent) 10%,#181b23)}
+.lunch thead th{color:var(--highlight);font-weight:600}
+.lunch tbody th{text-align:left;font-weight:500}
+.lunch tbody td{text-align:right;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+.lunch tbody tr+tr>*{border-top:1px solid #373b46}
+.lunch tfoot strong{display:block;font-size:16px;letter-spacing:normal;text-align:center}
+.lunch-entry{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:8px;align-items:center;margin-bottom:10px}
+.lunch-entry input{margin:0;min-width:0}
+@media(max-width:600px){.lunch-entry{grid-template-columns:minmax(0,1fr) 105px}.lunch-entry div{grid-column:1/-1;text-align:right}}
+.lunch-days{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px;font-size:14px}
+.lunch-days button{padding:9px 12px}
+.lunch-days button[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.lunch tbody td[colspan]{white-space:normal;text-align:center;color:#b8bfcc}
+.lunch-calendar{font-size:14px;letter-spacing:normal;margin-top:14px}
+.lunch-week{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.lunch-week button{padding:5px 9px;background:transparent;border:0}
+.lunch-week button:first-child,.lunch-week button:last-child{font-size:26px}
+.lunch-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:6px 0 0}
+.lunch-days button{flex-direction:column;gap:3px;padding:8px 0}
+.lunch-days span:first-child{text-transform:capitalize}
+.lunch-days span:nth-child(2){font-weight:700;font-size:18px}
+.lunch-days span:nth-child(3){font-size:12px}

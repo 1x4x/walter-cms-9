@@ -9,6 +9,8 @@ public sealed record GalleryPhoto(string Id){
 }
 public class Block(string kind, string text="", string url="", string caption=""){
  // Null includes future products. An empty set intentionally displays none.
+ [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+ public LunchMenu? Lunch {get;init;}
  public List<GalleryPhoto>? Photos {get;init;}
  public HashSet<Guid>? ProductIds {get;init;}
  public ContactContent? Contact {get;init;}

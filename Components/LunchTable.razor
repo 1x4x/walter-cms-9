@@ -1,0 +1,28 @@
+@if(Menu!=null){
+    <div class="lunch" lang="sv">
+        <table>
+            <caption>Dagens Lunch
+                @if(Menu.Weekdays){
+                    <LunchCalendar @bind-Date="date"/>
+                }
+            </caption>
+            @if(Menu.Hours!=""){<thead><tr><th colspan="2">@Menu.Hours</th></tr></thead>}
+            <tbody>
+                @if(Rows.Count==0){<tr><td colspan="2">Ingen lunchmeny publicerad för @date.ToString("dddd d MMMM",Swedish).</td></tr>}
+                @foreach(var dish in Rows){
+                    <tr><th scope="row">@dish.Name</th><td>@dish.Price?.ToString("0.##",Swedish) kr</td></tr>
+                }
+            </tbody>
+            @if(Menu.Note!=""){<tfoot><tr><td colspan="2"><strong>@Menu.Note</strong></td></tr></tfoot>}
+        </table>
+    </div>
+}else if(Editing){
+    <button class="add">+ Add dishes to Dagens Lunch</button>
+}
+@code {
+    [Parameter] public LunchMenu? Menu {get;set;}
+    [Parameter] public bool Editing {get;set;}
+    List<LunchItem> Rows=>Menu!.Weekdays?(Menu.Calendar.GetValueOrDefault(date)??[]):Menu.Items;
+    DateOnly date=LunchMenu.Today();
+    static readonly System.Globalization.CultureInfo Swedish=System.Globalization.CultureInfo.GetCultureInfo("sv-SE");
+}
