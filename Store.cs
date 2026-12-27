@@ -54,6 +54,10 @@ public class Site : Catalog
     }
     public const string DefaultAccent = "#69e4be";
     public string Accent {get;set;} = DefaultAccent;
+    public Dictionary<string,string> SocialLinks {get;set;}=[];
+    public bool ShowTopBar {get;set;}=true;
+    public string HeaderAddress {get;set;}="";
+    public string HeaderPhone {get;set;}="";
     public string LogoAlt {get;set;}="";
     public string Logo {get;set;}="Summit";
     public string Image {get;set;}="/summit.svg";

@@ -34,6 +34,21 @@ public partial class Home{
     }
     List<Link> links=[];
     string[] colors=[];
+    static readonly string[] Networks=["Facebook","Instagram","LinkedIn"];
+    Dictionary<string,string> socialDraft=[];
+    static string? ProfileUrl(string network,string? value){
+        if(string.IsNullOrWhiteSpace(value))return null;
+        var text=value.Trim();
+        if(!text.Contains("://"))text="https://"+text;
+        if(!Uri.TryCreate(text,UriKind.Absolute,out var uri) || uri.Scheme!="https" ||
+            uri.UserInfo!="" || !uri.IsDefaultPort)return null;
+        var domain=network.ToLowerInvariant()+".com";
+        return uri.IdnHost==domain || uri.IdnHost.EndsWith("."+domain,StringComparison.Ordinal)
+            ? uri.AbsoluteUri : null;
+    }
+    bool showTopBar;
+    string headerAddress="",headerPhone="";
+    static string CallNumber(string phone)=>(phone.StartsWith('+')?"+":"")+string.Concat(phone.Where(char.IsAsciiDigit));
     ContactContent contact=new();
     AboutContent about=new();
     ExperienceContent experience=new();
@@ -85,7 +100,12 @@ public partial class Home{
     void Close(){if(uploading)return;pending.Clear();removedImages.Clear();confirmImage=null;modal=error="";editing=null;}
     void Open(string name){
         Clear();modal=name;error=title=url=caption="";index=-1;
-        if(name=="Navigation"){links=[..site.Menu];colors=[site.Ink,site.Background,site.Border];}
+        if(name=="Navigation"){
+            socialDraft=Networks.ToDictionary(n=>n,n=>site.SocialLinks.GetValueOrDefault(n,""));
+            showTopBar=site.ShowTopBar;
+            headerAddress=site.HeaderAddress;headerPhone=site.HeaderPhone;
+            links=[..site.Menu];colors=[site.Ink,site.Background,site.Border];
+        }
 
     }
     bool showInMenu;
@@ -192,6 +212,20 @@ public partial class Home{
                 site.Menu.RemoveAll(l=>l.Url==page!.Path);site.Pages.Remove(page!);page=site.Pages.First();break;
             case "Navigation":
                 if((index>=0||title!=""||url!="")&&!PutLink())return;
+                if(!string.IsNullOrWhiteSpace(headerPhone) && !headerPhone.Any(char.IsAsciiDigit)){
+                    error="Enter a phone number or leave the field blank.";return;
+                }
+                var profiles=new Dictionary<string,string>();
+                foreach(var network in Networks){
+                    if(string.IsNullOrWhiteSpace(socialDraft[network]))continue;
+                    if(ProfileUrl(network,socialDraft[network]) is not string profile){
+                        error=$"Enter a valid {network} HTTPS link or leave the field blank.";return;
+                    }
+                    profiles[network]=profile;
+                }
+                site.SocialLinks=profiles;
+                site.ShowTopBar=showTopBar;
+                site.HeaderAddress=headerAddress.Trim();site.HeaderPhone=headerPhone.Trim();
                 site.Menu=links;site.Ink=colors[0];site.Background=colors[1];site.Border=colors[2];break;
 
             default:

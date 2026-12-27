@@ -59,9 +59,33 @@
 }
 @if(preview){<button class="exit" @onclick="()=>preview=false">Exit preview</button>}
 <div class="frame @(page.Layout==SingleColumn?"single":"") @(Editing && mobile?"mobile":"")">
+@{var profiles=Networks.Select(n=>(Name:n,Url:ProfileUrl(n,site.SocialLinks.GetValueOrDefault(n)))).Where(p=>p.Url!=null).ToArray();}
+@if(site.ShowTopBar && (site.HeaderAddress!="" || site.HeaderPhone!="" || profiles.Length>0)){
+    <address class="contact-bar">
+        @if(site.HeaderAddress!=""){
+            <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>@site.HeaderAddress</span>
+        }
+        @if(site.HeaderPhone!=""){
+            <a href="tel:@CallNumber(site.HeaderPhone)" @onclick:preventDefault="Editing"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h4l2 5-3 2a16 16 0 0 0 7 7l2-3 5 2v4q0 2-3 1A20 20 0 0 1 3 6q-1-3 1-3Z"/></svg>@site.HeaderPhone</a>
+        }
+        @if(profiles.Length>0){
+            <div class="social-links">
+                @foreach(var profile in profiles){
+                    <a href="@profile.Url" target="_blank" rel="noopener noreferrer" aria-label="@profile.Name" title="@profile.Name" @onclick:preventDefault="Editing">
+                        @Icon(profile.Name.ToLowerInvariant())
+                    </a>
+                }
+            </div>
+        }
+    </address>
+}
 <nav style="color:@site.Ink;background:@site.Background;border-color:@site.Border">
 <strong class="brand">
+@if(HasLogo){
+<a class="brand-home" href="/" aria-label="@($"{site.Logo} Home".Trim())" @onclick:preventDefault="Builder" @onclick="()=>Follow(site.Pages[0].Path)">
 @if(site.Image!=""){<img class="@(site.Image=="/summit.svg"?"summit-mark":"")" src="@site.ImageSource(site.Image)" alt="@site.LogoAlt"/>}@site.Logo
+</a>
+}
 @if(Editing){<button class="brand-edit" title="Manage logo" @onclick="()=>logoOpen=true">@Icon(HasLogo?"pencil":"plus") @if(!HasLogo){<span>Add logo</span>}</button>}
 </strong>
 @foreach(var l in site.Menu){
@@ -140,6 +164,17 @@ var idx=links.IndexOf(entry);
 <input placeholder="Link name" @bind="title"/>
 @Destination()
 <button @onclick="()=>{PutLink();}">@(index<0?"Add link":"Update link")</button>
+<label class="hero-color"><input type="checkbox" @bind="showTopBar"/> Show top bar</label>
+<label for="header-address">Address above navigation</label>
+<input id="header-address" @bind="headerAddress"/>
+<label for="header-phone">Phone number above navigation</label>
+<input id="header-phone" type="tel" @bind="headerPhone"/>
+<h3>Social profiles</h3>
+<p>Leave a field blank to hide its icon in the top bar.</p>
+@foreach(var network in Networks){
+    <label for="profile-@network">@network</label>
+    <input id="profile-@network" type="url" placeholder="@($"https://www.{network.ToLowerInvariant()}.com/…")" @bind="socialDraft[network]"/>
+}
 <label>Menu colors</label>
 @for(int i=0;i<3;i++){var n=i;<div class="line">@Colors[n]<input type="color" @bind="colors[n]"/>@colors[n]</div>}
 }else if(modal=="Contact"){

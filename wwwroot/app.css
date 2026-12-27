@@ -41,11 +41,22 @@ section button:last-child{margin-left:10px}
 .frame{background:#17191f;min-height:100vh;container-type:inline-size;overflow-wrap:anywhere}
 .editor .frame{border-radius:14px;border:1px solid #363943;overflow:hidden;min-height:66vh;box-shadow:0 12px 35px #0003}
 .mobile{max-width:390px;margin:auto}
+.contact-bar{padding:10px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 26px;background:#101116;color:#efeff4;font-size:14px;font-style:normal;border-bottom:1px solid var(--border)}
+.contact-bar span,.contact-bar a{display:flex;gap:7px;align-items:center;color:inherit;text-decoration:none}
+.contact-bar svg{color:var(--highlight);width:16px;height:16px}
+.contact-bar a:hover,.contact-bar a:focus-visible{text-decoration:underline}
+.social-links{display:flex;gap:4px;margin-inline-start:auto}
+.social-links a{width:32px;height:32px;justify-content:center;border-radius:6px}
+.social-links svg{width:19px;height:19px;color:inherit}
+.social-links a:is(:hover,:focus-visible){color:var(--highlight);background:#292c35}
+@container(max-width:680px){.social-links{margin-inline-start:0;justify-content:center;flex-basis:100%}}
+@container(max-width:550px){.contact-bar{justify-content:center;text-align:center;font-size:13px}}
 nav{padding:19px 4%;gap:3cqw;border-bottom:2px solid;flex-wrap:wrap}
 nav strong{margin-right:auto;font-size:23px}
 nav img{height:32px;max-width:150px;object-fit:contain}
 a{color:inherit;text-decoration:none}
-nav a:hover,.current{box-shadow:0 2px var(--accent);padding-bottom:6px;margin-bottom:-6px}
+nav .brand-home{display:inline-flex;align-items:center;gap:10px}
+nav>a:hover,.current{box-shadow:0 2px var(--accent);padding-bottom:6px;margin-bottom:-6px}
 .banner{position:relative;isolation:isolate;padding:7cqw 5cqw;background:#111;overflow:hidden;color:white;font-size:clamp(15px,1.7cqw,22px)}
 .banner[style*="--banner-height"]{min-height:var(--banner-height);display:flex;flex-direction:column;justify-content:center;padding-block:0;overflow-wrap:anywhere}
 .banner-sizing{display:flex;align-items:center;gap:12px}

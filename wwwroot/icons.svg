@@ -191,4 +191,13 @@
   <path d="M7 2v20" />
   <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" />
 </symbol>
+<symbol id="facebook" viewBox="0 0 24 24">
+  <path fill="currentColor" stroke="none" d="M14 23V13h3.5l.6-4H14V6.8C14 5.5 14.5 5 16 5h2.3V1.4A22 22 0 0 0 15 1c-3.5 0-5.5 2-5.5 5.7V9H6v4h3.5v10Z"/>
+</symbol>
+<symbol id="instagram" viewBox="0 0 24 24">
+  <rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.6"/><circle cx="18" cy="6" r="1.25" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="linkedin" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+  <circle cx="4.5" cy="4.5" r="2.4"/><path d="M2.4 9h4.2v13H2.4zM9 9h4v1.8C14 9.3 15.4 8.6 17 8.6c3.6 0 5 2.2 5 6V22h-4.2v-7c0-1.9-.6-2.9-2.1-2.9s-2.5 1-2.5 3V22H9z"/>
+</symbol>
 </svg>

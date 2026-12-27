@@ -11,9 +11,9 @@
     @if(Categories.Any()){
         <div class="project-filters" @onclick:stopPropagation>
             @foreach(var category in Categories){
-                <button aria-pressed="@(filter==category?"true":"false")" @onclick="()=>filter=category">@category</button>
+                <button aria-pressed="@(filter==category?"true":"false")" @onclick="()=>filter=category">@category@FoodCount(category)</button>
             }
-            <button aria-pressed="@(filter==null?"true":"false")" @onclick="()=>filter=null">All products</button>
+            <button aria-pressed="@(filter==null?"true":"false")" @onclick="()=>filter=null">All products@(FoodCount(null))</button>
         </div>
     }
     @foreach(var category in Categories.Where(c=>filter==null || filter==c)){
@@ -80,14 +80,19 @@
     string? filter;
     Block? currentPart;
     Product? selected;
+    Dictionary<string,int> foodCounts=[];
+    string FoodCount(string? category)=>Kind==Shop.Food
+        ? $" ({(category==null?visible.Count:foodCounts[category])})" : "";
     IEnumerable<string> Categories {
         get {
-            var names=visible.Select(p=>p.Category).Where(x=>x!="").Distinct();
-            return Kind==Shop.Food ? names : names.Order();
+            if(Kind==Shop.Food)return foodCounts.Keys;
+            return visible.Select(p=>p.Category).Where(x=>x!="").Distinct().Order();
         }
     }
     protected override void OnParametersSet(){
         visible=Catalog.Products.Where(p=>Part.ProductIds?.Contains(p.Id)??true).ToList();
+        if(Kind==Shop.Food)
+            foodCounts=visible.Where(p=>p.Category!="").CountBy(p=>p.Category).ToDictionary();
         if(currentPart!=Part || (filter!=null && !Categories.Contains(filter)))
             filter=Categories.FirstOrDefault();
         currentPart=Part;
