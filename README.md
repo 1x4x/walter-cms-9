@@ -20,14 +20,14 @@ Open the [public website](http://localhost:5216/) to see the first page as a vis
 
 1. Open [Admin](http://localhost:5216/admin) on this computer. On the first local development run, choose and confirm a password of 12 to 256 characters. The CMS stores a password hash in `Data/admin.hash`.
 2. Sign in at `/admin` to edit the site or manage orders. Use **Save changes** to publish edits.
-3. **Sign out** returns you to the public site. Sessions expire after eight hours or when the app restarts.
+3. **Sign out** returns you to the public site. The browser remembers your sign-in for one year, with automatic renewal during continued use. Sign out on shared devices. To preserve sign-ins across restarts, retain the private Data/AdminSessions folder and ASP.NET Core Data Protection keys. Clearing cookies or changing the password requires signing in again.
 
 > [!IMPORTANT]
-> For deployment, use HTTPS and set a strong server-side `Admin__Password` before starting the app. It overrides the local password. Keep the Data folder private. Leave `Admin__AllowLocalSetup` disabled and use the Production environment on a hosted site. Local password creation and local HTTP sign-in are for direct localhost development only.
+> For deployment, use HTTPS and set a strong server-side `Admin__Password` before starting the app. It overrides the local password. Keep the runtime Data folder outside the web root. Only the site content snapshot belongs in Git. Never commit admin credentials, sessions, orders or messages. Leave `Admin__AllowLocalSetup` disabled and use the Production environment on a hosted site. Local password creation and local HTTP sign-in are for direct localhost development only.
 
 ## Build a page
 
-1. Select **New page**, enter a name, and choose a layout. Walter adds the page to the navigation automatically.
+1. Select **New page**, enter a name, and choose a layout. Leave **Show in navigation menu** checked to add a menu link, or uncheck it for a public page accessible by direct link. Open **Page settings** to copy the public URL or change menu visibility later. Select **Save changes** to publish.
 2. Drag a part into the full-width area or a column. Drop it on another part to insert it before that part. You can also click a part in the sidebar and then click its destination.
 3. Click content to edit it. Use the grip to move it and the trash icon to remove it.
 4. Check the mobile view and **Preview**, then select **Save changes**. Reload the visitor page to see the saved version.
@@ -64,7 +64,7 @@ Use `:---`, `:---:`, or `---:` in the separator row for left, center, or right a
 
 ## Storage and backups
 
-- The first save creates `Data/site.json`. It includes pages, links, header colors, Markdown, and uploaded images. Back up this file before moving or replacing the app.
+- This repository includes a snapshot of `Data/site.json`. Saving in the editor updates that tracked file. Review changes before pushing. It includes pages, links, header colors, Markdown, and uploaded images. Back up this file before moving or replacing the app.
 - Git and publish output exclude local site data. To migrate a site, copy the file separately into the destination's writable `Data` directory.
 - Run a single application instance per data directory. If another session saves first, Walter blocks the stale save. Copy your pending edits before reloading.
 
@@ -200,3 +200,11 @@ Edit an item in Products, Catering or Food and select **+ Add campaign**. The fi
 Leave the start blank to begin when you click **Apply**, or enter a start date and time in UTC. Set the duration in days and enter the previous 30-day low manually if needed. Add more campaigns to the same item to schedule future offers. Use **Save changes** to publish. Removing a campaign and saving ends it.
 
 Overlapping offers use the lowest active unit price without stacking. The next eligible offer takes over automatically. If the price changes during checkout, customers must review the revised total before placing an order. Existing orders retain their recorded prices.
+
+### Sales and quick campaigns
+
+Open **Sales & campaigns** under Commerce. Choose Products, Catering or Food and the last 7, 30 or 90 days. The report uses order creation dates and compares units with the preceding period of equal length. It counts paid orders in the current catalog currency, excluding tests and cancellations. Mark manual payments received in Orders to include them. Sales include VAT. Refunds made outside the CMS are not automatically deducted.
+
+Sort by units, gross sales or the biggest drop in units. Check individual items or select up to three eligible bestsellers. Choose an amount or percentage off and a duration. The preview shows each sale price and the percentage increase in volume needed to match regular-price revenue. Review costs separately before deciding. Existing campaign overlaps are skipped.
+
+Click **Apply campaign** and **Save changes**. The **On offer** column counts discounted units using the regular price captured on new orders. Older orders still contribute to total sales but lack this comparison.

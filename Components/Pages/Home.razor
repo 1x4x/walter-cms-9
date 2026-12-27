@@ -1,6 +1,7 @@
 @page "/"
 @page "/p/{Slug}"
 @inject Store Db
+@inject NavigationManager Navigation
 @inject ContactDelivery Delivery
 <div style="@ThemeStyle">
 <PageTitle>@(page?.Title ?? "Page not found") · Walter</PageTitle>
@@ -17,6 +18,7 @@
 <button @onclick='()=>Open("Navigation")'>@Icon("menu") Navigation</button>
 <button @onclick="()=>projectsOpen=true">@Icon("projects") Manage projects</button>
 <label>Commerce</label>
+<button @onclick="()=>salesOpen=true">@Icon("table") Sales &amp; campaigns</button>
 @foreach(var shop in Shops.All){
     <div class="store-links">
         <button @onclick="()=>managing=shop" title="Manage @shop.CatalogTitle()">@Icon(shop.Icon()) @shop.CatalogTitle()</button>
@@ -32,7 +34,7 @@
 <label>Pages <button title="New page" @onclick="NewPage">@Icon("plus")</button></label>
 @foreach(var p in site.Pages){
 <div class="line @(p==page?"active":"")">
-<button @onclick="()=>Select(p)">@Icon(p==site.Pages[0]?"house":"file") @p.Title</button>
+<button @onclick="()=>Select(p)">@Icon(p==site.Pages[0]?"house":"file") @p.Title @if(!InMenu(p)){<small>Off menu</small>}</button>
 <button title="Page settings" @onclick="()=>Settings(p)">@Icon("ellipsis")</button></div>
 }
 <button class="add" @onclick="NewPage">@Icon("plus") New page</button>
@@ -89,6 +91,9 @@
         <Basket @key="shop" @ref="state.Component" Kind="shop" Site="site" Preview="preview" CountChanged="n=>state.Count=n"/>
     }
 }
+@if(salesOpen && Editing){
+    <SalesDashboard Site="site" Closed="()=>salesOpen=false" Applied="CampaignAdded"/>
+}
 @if(managing is Shop activeShop && Editing){
 <ProductEditor Kind="activeShop" Site="site" Changed="Dirty" Closed="()=>managing=null"/>
 }
@@ -104,7 +109,13 @@
 <div class="veil"><article class="@(modal is "About" or "Experience" or "Home" or "Table" or "Banner" or "Image"?"wide":"")" role="dialog" aria-label="@modal">
 <section><h2>@modal</h2><div class="push"></div><button title="Close" @onclick="Close">@Icon("x")</button></section>
 @if(modal=="New page"||modal=="Page settings"){
-<label>Page name</label><input @bind="title"/>
+<label for="page-name">Page name</label><input id="page-name" @bind="title"/>
+<label class="hero-color"><input type="checkbox" @bind="showInMenu"/> Show in navigation menu</label>
+@if(!showInMenu){<p>Anyone with the link can still visit this page.</p>}
+@if(modal=="Page settings"){
+    <label for="page-url">Public URL after saving</label>
+    <input id="page-url" readonly value="@Navigation.ToAbsoluteUri(page.Path)"/>
+}
 <label>Choose a layout</label>
 <div class="layouts">
 @for(int i=0;i<Layouts.Length;i++){var n=i;
@@ -186,6 +197,22 @@ var idx=links.IndexOf(entry);
             <label>Selected image</label>
             @if(Picture(SelectedSource) && url!=""){
                 <img class="banner-preview @(modal=="Image"?"uncropped":"")" src="@SelectedSource" alt="Selected image"/>
+                @if(modal=="Banner"){
+                    <button disabled="@uploading" @onclick='()=>ChooseImage("")'>Remove picture</button>
+                }
+                @if(Gallery.FirstOrDefault(a=>a.Id==url && a.Id.StartsWith("banner:")) is {} upload){
+                    @if(OtherUsage(upload.Id) is string usage){
+                        <p>Also used by @usage. Replace it there before deleting from the library.</p>
+                    }else if(confirmImage==upload){
+                        <p>Delete “@upload.Name” from the shared image library?</p>
+                        <button disabled="@uploading" @onclick="()=>confirmImage=null">Keep image</button>
+                        <button class="danger" disabled="@uploading" @onclick="()=>DeleteImage(upload)">Confirm deletion</button>
+                    }else{
+                        <button class="danger" disabled="@uploading" @onclick="()=>confirmImage=upload">Delete from library</button>
+                    }
+                }
+            }else if(modal=="Banner" && url==""){
+                <p>No picture. The banner will keep its text on a dark background.</p>
             }
         </div>
         <div>
@@ -197,7 +224,7 @@ var idx=links.IndexOf(entry);
         </div>
     </div>
     <label>@modal library</label>
-    <p>Choose an image from any page. Apply and save changes to keep new uploads.</p>
+    <p>Choose an image from any page. Select an upload to manage it. Apply and save changes to keep uploads and deletions.</p>
     <ImageGallery Images="Gallery" Selected="@url" SelectedChanged="ChooseImage" Disabled="uploading"/>
 }
 @if(modal=="Button"){@Destination()}
@@ -230,7 +257,7 @@ case "Contact":<PortfolioContact @key="preview" Content="@(item.Contact??new Con
 case "About":<PortfolioAbout Content="@(item.About??new AboutContent())"/>break;
 case "Experience":<ExperienceTimeline Content="@(item.Experience??new ExperienceContent())"/>break;
 case "Home":<PortfolioHome Content="@(item.Hero??new HeroContent())" Site="site" Page="page" Editing="Editing" Preview="preview" Follow="Follow"/>break;
-case "Banner":<div class="banner"><img draggable="false" src="@site.ImageSource(item.Url)" alt=""/><h1>@item.Text</h1><div>@item.Caption</div></div>break;
+case "Banner":<div class="banner">@if(item.Url!=""){<img draggable="false" src="@site.ImageSource(item.Url)" alt=""/>}<h1>@item.Text</h1><div>@item.Caption</div></div>break;
 case "Products":case "Catering":case "Food":
     var kind=Enum.Parse<Shop>(item.Kind);
     <Products Kind="kind" Site="site" Part="item" Configure="()=>Edit(item,col)" Editing="Editing" Manage="()=>managing=kind" Add="p=>AddProduct(kind,p)"/>

@@ -1,0 +1,36 @@
+.sales-tools,.sales-preview{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.sales-tools [aria-pressed=true]{color:var(--highlight);border-color:var(--highlight)}
+.sales select,.sales-tools input{margin:0;width:auto;padding:8px}
+.sales-tools input{width:85px}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px}
+.metrics>div{background:#222630;border:1px solid var(--border);padding:14px;border-radius:10px;color:#b9c1cf}
+.metrics strong{color:var(--highlight);margin-top:5px;font-variant-numeric:tabular-nums}
+.sales p{font-size:13px;margin:9px 0}
+.sales h3{margin:8px 0}
+.sales a{color:var(--highlight)}
+.ranking{max-height:34vh;overflow:auto}
+.sales-row{display:grid;grid-template-columns:minmax(150px,2fr) .55fr .8fr .8fr 1fr;min-width:500px;gap:8px;text-align:right;font-variant-numeric:tabular-nums;align-items:center;padding:10px 6px;border-bottom:1px solid var(--border);margin:0;color:inherit}
+.sales-row span:first-child{text-align:left}
+.sales-row.heading{position:sticky;top:0;background:#212530;color:#bac2ce;font-size:12px;z-index:1}
+.sales-row:has(:checked){background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.rank-name{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.rank-name input{margin:0;width:17px;height:17px;flex:none;accent-color:var(--accent)}
+.rank-name small,.rank-name meter{display:block;width:100%}
+.rank-name meter::-webkit-meter-optimum-value{background:var(--accent)}
+.sales-preview{justify-content:space-between;font-size:14px;overflow-wrap:anywhere}
+.sales-preview span:last-child{color:#ffcb83}
+@media(max-width:600px){
+    article.sales{padding:14px}
+    .metrics{grid-template-columns:1fr 1fr}
+    .metrics>div:last-child{grid-column:1/-1}
+    .sales section{flex-wrap:wrap}
+    .sales-tools button{padding:7px}
+}
+@media(max-width:600px){
+    .sales-row{min-width:0;grid-template-columns:repeat(4,1fr);font-size:12px;gap:6px;overflow-wrap:anywhere}
+    .sales-row>span:first-child{grid-column:1/-1}
+    .sales-row.heading>span:first-child{display:none}
+    .sales-row>span:nth-child(2){text-align:left}
+    .rank-name>span{flex:1}
+    .ranking{max-height:42vh}
+}

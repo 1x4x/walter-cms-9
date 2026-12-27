@@ -56,8 +56,9 @@ public sealed record DeliveryAddress
 }
 public record OrderLine(Guid Id,string Name,decimal Price,int Quantity,string? Ingredients=null,decimal? VatRate=null)
 {
+    public decimal? RegularPrice {get;init;}
     public static OrderLine From(Product p,int qty,Catalog catalog,Shop shop,DateTimeOffset now)=>
-        new(p.Id,p.Name,p.PriceAt(now),qty,shop==Shop.Products?null:p.Ingredients,p.VatRate??catalog.EffectiveVat(shop));
+        new(p.Id,p.Name,p.PriceAt(now),qty,shop==Shop.Products?null:p.Ingredients,p.VatRate??catalog.EffectiveVat(shop)){RegularPrice=p.Price};
 }
 public record Purchase(Guid Id,DateTimeOffset Created,DeliveryAddress Address,List<OrderLine> Lines,string Currency,string Payment)
 {

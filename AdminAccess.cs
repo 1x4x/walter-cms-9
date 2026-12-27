@@ -3,15 +3,17 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Caching.Memory;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Walter;
 
-public sealed class AdminAccess(IWebHostEnvironment env,IConfiguration config) : IDisposable
+public sealed class AdminAccess(IWebHostEnvironment env,IConfiguration config)
 {
     readonly string file=Path.Combine(env.ContentRootPath,"Data","admin.hash");
     readonly PasswordHasher<AdminAccess> hasher=new();
-    readonly MemoryCache sessions=new(new MemoryCacheOptions());
+    public static readonly TimeSpan Lifetime=TimeSpan.FromDays(365);
+    readonly string sessions=Path.Combine(env.ContentRootPath,"Data","AdminSessions");
     readonly string? configured=config["Admin:Password"];
     readonly bool localSetup=env.IsDevelopment() || config.GetValue<bool>("Admin:AllowLocalSetup");
     public bool Configured=>!string.IsNullOrWhiteSpace(configured) || File.Exists(file);
@@ -42,16 +44,44 @@ public sealed class AdminAccess(IWebHostEnvironment env,IConfiguration config) :
             !=PasswordVerificationResult.Failed;
     }
 
+    // This stamp stays inside the encrypted authentication ticket. Changing the
+    // configured password or replacing the local password hash invalidates it.
+    string? CredentialStamp(){
+        var secret=!string.IsNullOrWhiteSpace(configured) ? "config:"+configured :
+            File.Exists(file) ? "local:"+File.ReadAllText(file) : null;
+        return secret==null ? null : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(secret)));
+    }
+
+    string? SessionFile(ClaimsPrincipal user)=>
+        Guid.TryParseExact(user.FindFirstValue(ClaimTypes.Sid),"N",out var id)
+            ? Path.Combine(sessions,id.ToString("N")+".session") : null;
+
     public ClaimsPrincipal Start(){
         var id=Guid.NewGuid().ToString("N");
-        sessions.Set(id,true,TimeSpan.FromHours(8));
-        return new(new ClaimsIdentity(new[]{new Claim(ClaimTypes.Name,"Administrator"),new Claim(ClaimTypes.Sid,id)},"Admin"));
+        var stamp=CredentialStamp() ?? throw new InvalidOperationException("Admin password missing.");
+        Directory.CreateDirectory(sessions);
+        foreach(var old in Directory.EnumerateFiles(sessions,"*.session")){
+            if(File.GetLastWriteTimeUtc(old)<DateTime.UtcNow-Lifetime)File.Delete(old);
+        }
+        File.WriteAllText(Path.Combine(sessions,id+".session"),"");
+        return new(new ClaimsIdentity(new[]{new Claim(ClaimTypes.Name,"Administrator"),
+            new Claim(ClaimTypes.Sid,id),new Claim("credential_stamp",stamp)},"Admin"));
     }
-    public bool Valid(ClaimsPrincipal user)=>user.FindFirstValue(ClaimTypes.Sid) is string id && sessions.TryGetValue(id,out _);
+
+    public bool Valid(ClaimsPrincipal user,bool renew=false){
+        if(SessionFile(user) is not string path || !File.Exists(path))return false;
+        var last=File.GetLastWriteTimeUtc(path);
+        var now=DateTime.UtcNow;
+        if(last<now-Lifetime)return false;
+        if(renew){
+            if(CredentialStamp() is not string stamp || user.FindFirstValue("credential_stamp")!=stamp)return false;
+            if(last<now.AddDays(-1))File.SetLastWriteTimeUtc(path,now);
+        }
+        return true;
+    }
     public void End(ClaimsPrincipal user){
-        if(user.FindFirstValue(ClaimTypes.Sid) is string id)sessions.Remove(id);
+        if(SessionFile(user) is string path)File.Delete(path);
     }
-    public void Dispose()=>sessions.Dispose();
 }
 
 // A Blazor tab can remain connected after sign-out in another tab.

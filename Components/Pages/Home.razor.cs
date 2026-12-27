@@ -12,6 +12,11 @@ public partial class Home{
     }
     readonly Dictionary<Shop,BasketState> baskets=Shops.All.ToDictionary(k=>k,_=>new BasketState());
     Shop? managing;
+    bool salesOpen;
+    void CampaignAdded(){
+        salesOpen=false;
+        status="Campaign ready · Save changes to publish";
+    }
     async Task AddProduct(Shop shop,Product item){
         if(Editing)managing=shop;
         else if(baskets[shop].Component is {} basket)await basket.Add(item);
@@ -72,14 +77,16 @@ public partial class Home{
     void Dirty()=>status="Unsaved changes";
     void Select(Sheet p){page=p;Clear();}
     void Follow(string path){if(Builder && site.Pages.Find(p=>p.Path==path) is Sheet p)Select(p);}
-    void Close(){if(uploading)return;pending.Clear();modal=error="";editing=null;}
+    void Close(){if(uploading)return;pending.Clear();removedImages.Clear();confirmImage=null;modal=error="";editing=null;}
     void Open(string name){
         Clear();modal=name;error=title=url=caption="";index=-1;
         if(name=="Navigation"){links=[..site.Menu];colors=[site.Ink,site.Background,site.Border];}
 
     }
-    void NewPage(){Open("New page");layout=0;}
-    void Settings(Sheet p){Select(p);Open("Page settings");title=p.Title;layout=p.Layout;}
+    bool showInMenu;
+    bool InMenu(Sheet sheet)=>site.Menu.Any(link=>link.Url==sheet.Path);
+    void NewPage(){Open("New page");layout=0;showInMenu=true;}
+    void Settings(Sheet p){Select(p);Open("Page settings");title=p.Title;layout=p.Layout;showInMenu=InMenu(p);}
     void EditLink(int i){index=i;title=links[i].Title;url=links[i].Url;}
     void ResetLink(){title=url=error="";index=-1;}
     void Move(int i,int d){(links[i],links[i+d])=(links[i+d],links[i]);if(index==i)index+=d;else if(index==i+d)index=i;}
@@ -94,10 +101,30 @@ public partial class Home{
     }
     bool uploading;
     readonly List<ImageAsset> pending=[];
-    IEnumerable<ImageAsset> Gallery => pending.Concat(site.GalleryImages());
+    readonly HashSet<string> removedImages=[];
+    ImageAsset? confirmImage;
+    IEnumerable<ImageAsset> Gallery => pending.Concat(site.GalleryImages()).Where(a=>!removedImages.Contains(a.Id));
+    string? OtherUsage(string id){
+        foreach(var sheet in site.Pages){
+            if(sheet.Rows.SelectMany(row=>row).Any(b=>b!=editing && (b.Url==id || b.Hero?.Portrait==id)))
+                return $"page “{sheet.Title}”";
+        }
+        if(site.Projects.Find(p=>p.Cover==id) is {} project)return $"project “{project.Name}”";
+        foreach(var shop in Shops.All){
+            if(site.For(shop).Products.Find(p=>p.Cover==id) is {} product)
+                return $"{shop.Label()} item “{product.Name}”";
+        }
+        return site.Image==id?"the site logo":null;
+    }
+    void DeleteImage(ImageAsset asset){
+        if(uploading || OtherUsage(asset.Id)!=null)return;
+        if(!pending.Remove(asset))removedImages.Add(asset.Id);
+        ChooseImage(editing!.Url==asset.Id || removedImages.Contains(editing.Url) ? "" : editing.Url);
+    }
     string SelectedSource => pending.Find(b=>b.Id==url)?.Source ?? site.ImageSource(url);
     void ChooseImage(string value)
     {
+        confirmImage=null;
         url=value;
         error="";
     }
@@ -152,7 +179,7 @@ public partial class Home{
             case "New page":case "Page settings":
                 if(title==""||site.Pages.Any(p=>(modal=="New page"||page!=p)&&p.Title.Equals(title,StringComparison.OrdinalIgnoreCase))){error="Choose a unique page name.";return;}
                 if(modal=="New page"){
-                    page=new(title,layout);site.Pages.Add(page);site.Menu.Add(new(title,page.Path));
+                    page=new(title,layout);site.Pages.Add(page);
                 }else{
                     site.Menu=site.Menu.Select(l=>l.Url==page!.Path&&l.Title==page.Title?new Link(title,l.Url):l).ToList();
                     page!.Title=title;page.Layout=layout;
@@ -162,7 +189,10 @@ public partial class Home{
                             column.Clear();
                         }
                     }else if(layout!=2){page.Rows[2].AddRange(page.Rows[3]);page.Rows[3].Clear();}
-                }break;
+                }
+                if(!showInMenu)site.Menu.RemoveAll(link=>link.Url==page.Path);
+                else if(!InMenu(page))site.Menu.Add(new(title,page.Path));
+                break;
             case "Delete page?":
                 site.Menu.RemoveAll(l=>l.Url==page!.Path);site.Pages.Remove(page!);page=site.Pages.First();break;
             case "Navigation":
@@ -173,9 +203,10 @@ public partial class Home{
                 if(modal=="Button"&&!Valid(url)){error="Choose a valid image or destination.";return;}
                 if(modal=="Table" && TableMarkdown.Render(title)==null){error="Fix the table before applying.";return;}
                 if(modal is "Banner" or "Image"){
-                    if(uploading || url=="" || (!Valid(url) && !Gallery.Any(b=>b.Id==url))){
+                    if(uploading || (url=="" ? modal=="Image" : !Valid(url) && !Gallery.Any(b=>b.Id==url))){
                         error="Select an image or enter an HTTPS URL.";return;
                     }
+                    site.Library.RemoveAll(a=>removedImages.Contains(a.Id));
                     site.Library.InsertRange(0,pending);
                 }
                 if(modal=="Home" && new[]{hero.Work,hero.Contact}.Any(s=>s!="" && !Valid(s) && !s.StartsWith('#'))){

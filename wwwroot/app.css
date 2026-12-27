@@ -202,6 +202,17 @@ nav:has(.basket-open){gap:14px}
 }
 .project-grid.dish-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr))}
 .dish-grid .product-details{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0}
+/* Share image, heading and ingredient heights within each row of dishes. */
+@supports (grid-template-rows:subgrid){
+    .dish-grid .product,.dish-grid .product-details,.dish-grid .project-copy{
+        display:grid;grid-template-rows:subgrid;row-gap:0;grid-template-columns:minmax(0,1fr)
+    }
+    .dish-grid .product{grid-row:span 4}
+    .dish-grid .product-details{grid-row:1/4}
+    .dish-grid .project-copy{grid-row:2/4}
+    .dish-grid .dish-heading{align-self:start;padding-bottom:6px}
+    .dish-grid .ingredients{align-self:start;grid-row:2}
+}
 .dish-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .dish-heading .project-name{min-width:0}
 .dish-price{color:var(--highlight);font-size:14px;font-weight:600;white-space:nowrap;margin-inline-start:auto}

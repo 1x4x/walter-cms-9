@@ -1,0 +1,124 @@
+@inject OrderStore Orders
+<div class="veil">
+<article class="wide sales" role="dialog" aria-label="Sales and campaigns">
+    <section><h2>Sales &amp; campaigns</h2><div class="push"></div>
+        <button @onclick="Closed" aria-label="Close sales">✕</button></section>
+    <div class="sales-tools">
+        @foreach(var shop in Shops.All){
+            <button aria-pressed="@(kind==shop?"true":"false")" @onclick="()=>Switch(shop)">@(shop==Shop.Products?"Products":shop.Label())</button>
+        }
+        <div class="push"></div>
+        <select aria-label="Sales period" @bind="days" @bind:after="Load">
+            @foreach(var n in new[]{7,30,90}){<option value="@n">Last @n days</option>}
+        </select>
+        <button @onclick="Load">Refresh</button>
+    </div>
+    <div class="metrics">
+        <div>Paid orders<strong>@report.PaidOrders</strong></div>
+        <div>Units sold<strong>@report.Rows.Sum(r=>r.Units)</strong></div>
+        <div>Sales incl. VAT<strong>@Money(report.Rows.Sum(r=>r.Gross))</strong></div>
+    </div>
+    <p>Based on order date in @Catalog.Currency. Test and cancelled orders are excluded.
+        @if(report.UnpaidOrders>0){<a href="@kind.OrdersPath()" target="_blank" rel="noopener">Awaiting manual payment (@report.UnpaidOrders)</a>}
+    </p>
+    @if(report.PaidOrders==0){<p>No paid sales in this period. You can still select items for a campaign.</p>}
+    <section><h3>Item performance</h3><div class="push"></div>
+        <select aria-label="Rank items by" @bind="by">
+            <option value="units">Most sold</option><option value="gross">Highest sales</option>
+            <option value="drop">Biggest drop in units</option>
+        </select>
+    </section>
+    <div class="ranking">
+        <div class="sales-row heading"><span>Item</span><span>Units</span><span>Previous<br/>@days days</span><span>On offer*</span><span>@Catalog.Currency</span></div>
+        @foreach(var row in Ranked){
+            var product=products.GetValueOrDefault(row.Id);
+            var blocked=product==null || Overlaps(product);
+            <label class="sales-row" @key="row.Id">
+                <span class="rank-name"><input type="checkbox" checked="@chosen.Contains(row.Id)" disabled="@blocked" @onchange="()=>Toggle(row.Id)"/>
+                    <span>@row.Name
+                        @if(product==null){<small>Removed</small>}
+                        else if(blocked){<small>Campaign overlaps</small>}
+                        @if(row.Units>0){<meter min="0" max="@maxUnits" value="@row.Units" aria-label="Units sold"></meter>}
+                    </span>
+                </span>
+                <span>@row.Units</span><span>@row.Previous</span><span>@row.CampaignUnits</span><span>@row.Gross.ToString("0.00")</span>
+            </label>
+        }
+    </div>
+    <p>* Units sold at a campaign price since tracking began. Older orders still count toward total units.</p>
+    <section><h3>Quick campaign</h3><div class="push"></div>
+        <button @onclick="Best" disabled="@(!Eligible.Any(r=>r.Units>0))">Select top 3 sellers</button>
+    </section>
+    <div class="sales-tools">
+        <select aria-label="Discount type" @bind="offer.Kind">
+            <option value="Percent">Percent off</option><option value="Amount">@Catalog.Currency off</option>
+        </select>
+        <input aria-label="Discount value" type="number" step="0.01" min="0.01" @bind="offer.Value"/>
+        <select aria-label="Campaign duration" @bind="offer.Days" @bind:after="Prune">
+            @foreach(var n in new[]{1,3,7,14,30}){<option value="@n">@n @(n==1?"day":"days")</option>}
+        </select>
+    </div>
+    @if(chosen.Count==0){<p>Select items above. Items with overlapping campaigns are unavailable for this period.</p>}
+    else{
+        @foreach(var p in Selected){
+            var price=offer.Discounted(p.Price);
+            <div class="sales-preview"><span>@p.Name</span>
+                @if(Valid(p)){
+                    <span class="sale-pair"><strong>@Money(price)</strong> <s>@p.Price.ToString("0.00")</s></span>
+                    <span>+@((100*(p.Price/price-1)).ToString("0.##"))% units</span>
+                }else{<span class="danger">Choose a smaller positive discount.</span>}
+            </div>
+        }
+        <p>Extra units show the volume increase needed to match regular-price revenue. Costs and profit are not included. The timer starts on Apply. Use Save changes to publish.</p>
+    }
+    <footer><button @onclick="Closed">Cancel</button>
+        <button class="primary" disabled="@(chosen.Count==0 || !Selected.All(Valid))" @onclick="Apply">Apply campaign (@chosen.Count)</button>
+    </footer>
+</article>
+</div>
+@code {
+    [Parameter,EditorRequired] public Site Site {get;set;}=default!;
+    [Parameter] public EventCallback Closed {get;set;}
+    [Parameter] public EventCallback Applied {get;set;}
+    Shop kind;
+    Catalog Catalog=>Site.For(kind);
+    SalesReport report=default!;
+    Dictionary<Guid,Product> products=[];
+    HashSet<Guid> chosen=[];
+    int days=30,maxUnits;
+    string by="units";
+    Campaign offer=new(){Kind=DiscountKind.Percent};
+    string Money(decimal amount)=>amount.ToString("0.00")+" "+Catalog.Currency;
+    protected override void OnInitialized()=>Switch(Shops.All.FirstOrDefault(k=>Site.For(k).Products.Count>0));
+    void Switch(Shop shop){
+        kind=shop;chosen.Clear();offer=new(){Kind=DiscountKind.Percent};Load();
+    }
+    void Load(){
+        products=Catalog.Products.ToDictionary(p=>p.Id);
+        report=SalesReport.Build(Orders.List(kind),Catalog,days,DateTimeOffset.UtcNow);
+        maxUnits=report.Rows.Select(r=>r.Units).DefaultIfEmpty().Max();
+        Prune();
+    }
+    IEnumerable<ItemSales> Ranked=>report.Rows.OrderByDescending(r=>by switch {
+        "gross"=>r.Gross,"drop"=>r.Previous-r.Units,_=>r.Units
+    }).ThenBy(r=>r.Name);
+    bool Overlaps(Product p){
+        var now=DateTime.UtcNow;
+        return p.Campaigns.Any(c=>c.EndUtc()>now && c.StartUtc<now.AddDays(offer.Days));
+    }
+    IEnumerable<ItemSales> Eligible=>report.Rows.Where(r=>products.TryGetValue(r.Id,out var p)&&!Overlaps(p));
+    IEnumerable<Product> Selected=>Catalog.Products.Where(p=>chosen.Contains(p.Id));
+    void Prune()=>chosen.IntersectWith(Eligible.Select(r=>r.Id));
+    void Best()=>chosen=Eligible.Where(r=>r.Units>0).OrderByDescending(r=>r.Units).ThenBy(r=>r.Name).Take(3).Select(r=>r.Id).ToHashSet();
+    void Toggle(Guid id){if(!chosen.Add(id))chosen.Remove(id);}
+    bool Valid(Product p){
+        var price=offer.Discounted(p.Price);
+        return price>0 && price<p.Price && !Overlaps(p);
+    }
+    async Task Apply(){
+        if(chosen.Count==0 || !Selected.All(Valid))return;
+        var start=DateTime.UtcNow;
+        foreach(var p in Selected)p.Campaigns.Add(offer with {StartUtc=start});
+        await Applied.InvokeAsync();
+    }
+}

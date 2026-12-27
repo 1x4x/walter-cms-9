@@ -3,7 +3,7 @@
     var left=TimeSpan.FromSeconds(Math.Ceiling((end-now.UtcDateTime).TotalSeconds));
     <span class="sale-tag" data-offer="@offer.Kind">
         <span class="offer-label">@offer.Label(Currency)</span>
-        <span class="sale-pair"><s>@Item.Price.ToString("0.00")</s> <strong>@offer.Discounted(Item.Price).ToString("0.00") @Currency</strong></span>
+        <span class="sale-pair"><strong>@offer.Discounted(Item.Price).ToString("0.00") @Currency</strong> <s>@Item.Price.ToString("0.00")</s></span>
         @if(offer.PreviousLow is decimal low){<small>30-day low @low.ToString("0.00") @Currency</small>}
         <small role="timer" title="@end.ToString("u")">Ends in @(left.Days)d @left.ToString(@"hh\:mm\:ss")</small>
     </span>

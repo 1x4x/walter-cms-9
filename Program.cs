@@ -20,16 +20,16 @@ builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.Circu
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthentication("Admin").AddCookie("Admin",options=>{
     options.Cookie.Name="Walter.Admin";
-    options.SlidingExpiration=false;
+    options.SlidingExpiration=true;
     options.Events.OnValidatePrincipal=ctx=>{
-        if(!ctx.HttpContext.RequestServices.GetRequiredService<AdminAccess>().Valid(ctx.Principal!))
+        if(!ctx.HttpContext.RequestServices.GetRequiredService<AdminAccess>().Valid(ctx.Principal!,renew:true))
             ctx.RejectPrincipal();
         return Task.CompletedTask;
     };
     options.LoginPath="/login";
     options.Cookie.SameSite=SameSiteMode.Strict;
     options.Cookie.HttpOnly=true;
-    options.ExpireTimeSpan=TimeSpan.FromHours(8);
+    options.ExpireTimeSpan=AdminAccess.Lifetime;
 });
 builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options=>{
@@ -44,6 +44,13 @@ var access=app.Services.GetRequiredService<AdminAccess>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.Use(async (ctx,next)=>{
+    if(ctx.Request.Path=="/login" && ctx.User.Identity?.IsAuthenticated==true){
+        ctx.Response.Redirect("/admin");
+        return;
+    }
+    await next();
+});
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -71,7 +78,7 @@ app.MapPost("/admin/signin",async (HttpContext ctx,Microsoft.AspNetCore.Antiforg
         await Task.Delay(1000);
         return Results.Redirect("/login?failed=1");
     }
-    await ctx.SignInAsync("Admin",access.Start());
+    await ctx.SignInAsync("Admin",access.Start(),new AuthenticationProperties{IsPersistent=true});
     return Results.Redirect("/admin");
 }).RequireRateLimiting("signin");
 app.MapPost("/admin/signout",async (HttpContext ctx,Microsoft.AspNetCore.Antiforgery.IAntiforgery csrf)=>{

@@ -24,6 +24,7 @@
                 <input id="confirm" type="password" name="confirm" required minlength="12" maxlength="256" autocomplete="new-password"/>
             }
             @if(Failed!=null){<p role="alert" class="danger">@(setup?"Enter matching passwords of 12 to 256 characters.":"Sign-in failed. Check your password.")</p>}
+            <p>This browser will stay signed in. Sign out when using a shared device.</p>
             <button class="primary">@(setup?"Create password and sign in":"Sign in")</button>
         </form>
     }
