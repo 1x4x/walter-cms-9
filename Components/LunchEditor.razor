@@ -40,7 +40,7 @@
     [Parameter] public EventCallback Closed {get;set;}
     LunchMenu menu=new();
     string error="";
-    DateOnly date=LunchMenu.Today();
+    DateOnly date=LunchMenu.CurrentWorkday();
     int Count(DateOnly day)=>menu.Calendar.GetValueOrDefault(day)?.Count(Filled)??0;
     List<LunchItem> Rows=>menu.Weekdays?menu.Calendar[date]:menu.Items;
     static bool Filled(LunchItem x)=>!string.IsNullOrWhiteSpace(x.Name) || x.Price!=null;

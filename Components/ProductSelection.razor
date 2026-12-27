@@ -2,13 +2,14 @@
     <ProductEditor Kind="Kind" Site="Site" Changed="Changed" Closed="ReturnToSelection"/>
 }else{
     <div class="veil">
-        <article class="wide" role="dialog" aria-label="Choose products">
+        <article class="wide" role="dialog" aria-label="Edit @Kind.CatalogTitle() section">
             <section>
-                <h2>Choose @Kind.CatalogTitle()</h2><div class="push"></div>
+                <h2>Edit @Kind.CatalogTitle() section</h2><div class="push"></div>
                 <button aria-label="Close" @onclick="Closed">✕</button>
             </section>
             <label for="part-heading">Section heading</label>
-            <input id="part-heading" @bind="heading" maxlength="100"/>
+            <input id="part-heading" @ref="headingInput" @bind="heading" @bind:event="oninput" placeholder="@Kind.CatalogTitle()" maxlength="100" aria-describedby="heading-help"/>
+            <small id="heading-help">Only this page part uses this heading. Leave it blank to use “@Kind.CatalogTitle()”.</small>
             <div class="modes">
                 <button class="@(all?"active":"")" @onclick="()=>all=true">All products</button>
                 <button class="@(!all?"active":"")" @onclick="()=>all=false">Selected products</button>
@@ -52,6 +53,10 @@
     [Parameter] public EventCallback<Block> Applied {get;set;}
     [Parameter] public EventCallback Changed {get;set;}
     [Parameter] public EventCallback Closed {get;set;}
+    ElementReference headingInput;
+    protected override async Task OnAfterRenderAsync(bool firstRender){
+        if(firstRender)await headingInput.FocusAsync();
+    }
     string heading="",query="";
     HashSet<Guid> ids=[];
     bool all,managing;

@@ -1,8 +1,13 @@
 @inject IJSRuntime JS
 <div class="portfolio">
-    <h2>@Part.Text</h2>
     @if(Editing){
+        <div class="catalog-heading">
+            <h2>@Part.Text</h2>
+            <button type="button" @onclick:stopPropagation @onclick="Configure">Edit heading</button>
+        </div>
         <button class="choose-products" @onclick:stopPropagation @onclick="Configure">Choose products · @(Part.ProductIds==null?"All":visible.Count.ToString())</button>
+    }else{
+        <h2>@Part.Text</h2>
     }
     @if(visible.Count==0){
         @if(Editing && Catalog.Products.Count==0){<button class="add" @onclick:stopPropagation @onclick="Manage">+ Add product</button>}

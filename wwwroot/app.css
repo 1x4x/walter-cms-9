@@ -73,7 +73,6 @@ h1{font-size:clamp(32px,5.1cqw,84px);line-height:1.1;letter-spacing:-.045em;marg
 .part{position:relative}
 .part>img{width:100%;border-radius:10px;display:block}
 .part h2{font-size:clamp(24px,3cqw,44px);letter-spacing:-.03em}
-.part>.copy{padding-inline:10px}
 .copy,blockquote{font-size:16px;line-height:1.65;white-space:pre-wrap}
 blockquote{border-left:3px solid var(--accent);margin:0;padding:10px 20px}
 .tools,.hint,.exit{background:#242730;box-shadow:0 3px 16px #0006;border-radius:7px;z-index:2}
@@ -118,7 +117,7 @@ article.wide{width:min(820px,96vw)}
 .brand-edit{color:inherit;opacity:.65;font-size:13px;font-weight:500;letter-spacing:normal}
 .brand-edit:hover{opacity:1}
 .layouts .c3{grid-template-columns:1fr}
-.single .inset{margin:20px 4%}
+.single .inset:not(:has(>h2,>.copy)){margin:20px 4%}
 .single>.zone>.drop{margin-bottom:20px}
 .banner-form,.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}
 .banner-preview{width:100%;height:145px;object-fit:cover;border-radius:9px}
@@ -138,9 +137,14 @@ article.wide{width:min(820px,96vw)}
 .accent-setting button{background:transparent;border:0;padding:2px 6px;font-size:19px;color:#c5cad6}
 .accent-setting button:hover{background:#323640}
 .summit-mark{width:36px;object-position:100px 100px;background:var(--accent);mask:url('/summit.svg') center/contain no-repeat}
-.frame>.zone>.part>.portfolio{padding:3cqw 4cqw}
+.frame>.zone>.part>:is(.portfolio,.copy){padding:3cqw 4cqw}
+.frame>.zone>.part>h2{padding:1cqw 4cqw}
+.columns .part.custom-bottom-padding{margin-bottom:0}
 .portfolio{container-type:inline-size}
 .portfolio h2{margin-bottom:16px}
+.catalog-heading{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+.catalog-heading h2{margin:0}
+.catalog-heading button{padding:6px 10px;color:var(--highlight);font-size:14px}
 .project-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:16px}
 .project-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-width:0;padding:0;gap:0;overflow:hidden;text-align:left;background:#20232b;border:1px solid #363a46;border-radius:12px}
 .project-card:hover,.project-card:focus-visible{border-color:var(--highlight);background:color-mix(in srgb,var(--accent) 8%,#20232b)}
@@ -163,6 +167,10 @@ body:has(.project-dialog[open]){overflow:hidden}
 .project-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
 .project-filters button{border-radius:24px;padding:7px 14px;font-size:13px;max-width:100%;overflow-wrap:anywhere}
 .project-filters button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600}
+@font-face{font-family:'Dancing Script';src:url('/fonts/DancingScript/DancingScript.ttf') format('truetype');font-weight:400 700;font-display:swap}
+@font-face{font-family:Oswald;src:url('/fonts/Oswald/Oswald.ttf') format('truetype');font-weight:200 700;font-display:swap}
+@font-face{font-family:Montserrat;src:url('/fonts/Montserrat/Montserrat.ttf') format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Playfair Display';src:url('/fonts/PlayfairDisplay/PlayfairDisplay.ttf') format('truetype');font-weight:400 900;font-display:swap}
 @font-face{font-family:PortfolioInter;src:url('/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
 .hero-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
 .hero-color{justify-content:flex-start}
@@ -297,7 +305,10 @@ body:has(.photo-viewer[open]){overflow:hidden}
 .lunch th,.lunch td{padding:14px clamp(10px,2cqw,22px);line-height:1.45}
 .lunch thead,.lunch tfoot{background:color-mix(in srgb,var(--accent) 10%,#181b23)}
 .lunch thead th{color:var(--highlight);font-weight:600}
-.lunch tbody tr:nth-child(even){background:#292d38}
+.lunch tbody .lunch-day th{background:#151820;color:var(--highlight);font-weight:650}
+.lunch-calendar>button{margin:8px 0;padding:7px 14px}
+.lunch-calendar>button[aria-pressed=true]{background:var(--accent);color:var(--ink)}
+.lunch tbody tr:nth-child(even of :not(.lunch-day)){background:#292d38}
 .lunch tbody th{text-align:left;font-weight:500}
 .lunch tbody td{text-align:right;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
 .lunch tbody tr+tr>*{border-top:1px solid #373b46}
@@ -329,3 +340,10 @@ body:has(.photo-viewer[open]){overflow:hidden}
 .food-picks button[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:transparent}
 .food-changes,.food-note{font-size:14px;line-height:1.55;margin-top:6px;overflow-wrap:anywhere}
 .food-note{border-left:3px solid var(--highlight);padding:4px 10px;white-space:pre-wrap}
+
+.heading-preview{font-size:clamp(24px,3cqw,44px);letter-spacing:-.03em}
+.text-preview{font-size:16px;line-height:1.65}
+.text-format{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.text-format button{padding:7px 10px}
+.text-format button[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:transparent}
+.text-format label,.text-format input[type=color]{margin:0}

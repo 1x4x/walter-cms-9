@@ -225,6 +225,61 @@ var idx=links.IndexOf(entry);
 <textarea id="markdown" spellcheck="false" wrap="off" @bind="title" @bind:event="oninput" @bind:after='()=>error=""'></textarea>
 <label>Live preview</label>
 @TableView(title)
+}else if(modal is "Text" or "Heading"){
+<div class="hero-fields">
+    <div>
+        <label for="part-font">Font</label>
+        <select id="part-font" @bind="SelectedFont">
+            <option value="">Site default</option>
+            @foreach(var group in TextFormat.Fonts.GroupBy(f=>f.Key is "Dancing Script" or "Oswald" or "Montserrat" or "Playfair Display" or "Inter" ? "Google Fonts" : "System fonts")){
+                <optgroup label="@group.Key">
+                    @foreach(var font in group){
+                        <option value="@font.Key" style="font-family:@font.Value">@font.Key</option>
+                    }
+                </optgroup>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="part-size">Font size</label>
+        <select id="part-size" @bind="SelectedSize">
+            <option value="">@(modal=="Heading"?"Responsive default":"Default (16 px)")</option>
+            @for(int size=TextFormat.MinSize;size<=TextFormat.MaxSize;size++){
+                <option value="@size">@size px</option>
+            }
+        </select>
+    </div>
+</div>
+<label for="part-text">@modal</label>
+<div class="text-format" role="group" aria-label="Format @modal">
+    <button type="button" aria-pressed="@(textFormat.Bold?"true":"false")" @onclick="()=>textFormat=textFormat with {Bold=!textFormat.Bold}"><strong>Bold</strong></button>
+    <button type="button" aria-pressed="@(textFormat.Italic?"true":"false")" @onclick="()=>textFormat=textFormat with {Italic=!textFormat.Italic}"><em>Italic</em></button>
+    <label for="text-color">Color</label>
+    <input id="text-color" type="color" value="@(textFormat.Color??"#ffffff")" @oninput="e=>textFormat=textFormat with {Color=e.Value?.ToString()}"/>
+    <button type="button" disabled="@(textFormat.Color==null)" @onclick="()=>textFormat=textFormat with {Color=null}">Reset color</button>
+</div>
+@if(modal=="Heading"){
+    <div class="text-format">
+        <button type="button" aria-pressed="@(textFormat.Underline?"true":"false")" @onclick="()=>textFormat=textFormat with {Underline=!textFormat.Underline}"><u>Underline</u></button>
+        @if(textFormat.Underline){
+            <label for="underline-color">Underline color</label>
+            <input id="underline-color" type="color" value="@(textFormat.UnderlineColor??textFormat.Color??"#ffffff")" @oninput="e=>textFormat=textFormat with {UnderlineColor=e.Value?.ToString()}"/>
+            <button type="button" disabled="@(textFormat.UnderlineColor==null)" @onclick="()=>textFormat=textFormat with {UnderlineColor=null}">Match text</button>
+        }
+    </div>
+}
+<div class="hero-fields">
+    <div>
+        <label for="padding-top">Top padding (px)</label>
+        <input id="padding-top" type="number" min="0" placeholder="Auto" @bind="TopPadding"/>
+    </div>
+    <div>
+        <label for="padding-bottom">Bottom padding (px)</label>
+        <input id="padding-bottom" type="number" min="0" placeholder="Auto" @bind="BottomPadding"/>
+    </div>
+</div>
+<p>Enter 0 for no padding or leave blank for the default spacing.</p>
+<textarea id="part-text" class="@(modal=="Heading"?"heading-preview":"text-preview")" style="@textFormat.Css()" @bind="title" @bind:event="oninput"></textarea>
 }else if(modal!="Divider"){
 <label>@(modal=="Image"?"Image description":"Text")</label>
 <textarea @bind="title"></textarea>
@@ -294,7 +349,7 @@ RenderFragment Destination()=>@<div><input placeholder="https://… or /path" @b
 RenderFragment Icon(string name)=>@<svg aria-hidden="true"><use href="@($"/icons.svg#{name}")"/></svg>;
 RenderFragment Column(int col)=>@<div class="zone">
 @foreach(var item in page!.Rows[col]){
-<div class="part @(item.Kind is "Heading" or "Text" or "Quote" or "Table" or "Button" or "Divider" ? "inset" : "")" id="@((item.Kind is "Projects" or "Contact" or "About" or "Gallery") && page.Rows.SelectMany(r=>r).First(b=>b.Kind==item.Kind)==item ? item.Kind.ToLowerInvariant():null)" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
+<div class="part @(item.Format?.EffectiveBottom is >=0?"custom-bottom-padding":"") @(item.Kind is "Heading" or "Text" or "Quote" or "Table" or "Button" or "Divider" ? "inset" : "")" id="@((item.Kind is "Projects" or "Contact" or "About" or "Gallery") && page.Rows.SelectMany(r=>r).First(b=>b.Kind==item.Kind)==item ? item.Kind.ToLowerInvariant():null)" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
 @if(Editing){<div class="tools" @onclick:stopPropagation>
 <button title="Move" @onclick="()=>Pick(item,col)">@Icon("grip-vertical")</button>
 <button title="Edit" @onclick="()=>Edit(item,col)">@Icon("pencil")</button>
@@ -313,8 +368,8 @@ case "Projects":
     <ProjectList Site="site" CanEdit="Editing" Manage="()=>projectsOpen=true"/>
     break;
 case "Table": @TableView(item.Text) break;
-case "Heading":<h2>@item.Text</h2>break;
-case "Text":<div class="copy">@item.Text</div>break;
+case "Heading":<h2 style="@item.Format?.BlockCss()">@item.Text</h2>break;
+case "Text":<div class="copy" style="@item.Format?.BlockCss()">@item.Text</div>break;
 case "Dagens Lunch":<LunchTable Menu="item.Lunch" Editing="Editing"/>break;
 case "Gallery":<PhotoGallery Site="site" Part="item" Editing="Editing"/>break;
 case "Image":<img draggable="false" src="@site.ImageSource(item.Url)" alt="@item.Text"/>break;

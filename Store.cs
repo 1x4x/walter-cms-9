@@ -7,11 +7,53 @@ public record Link(string Title, string Url);
 public sealed record GalleryPhoto(string Id){
     public string Caption {get;set;}="";
 }
+public sealed record TextFormat(bool Bold=false,bool Italic=false,string? Color=null,bool Underline=false,string? UnderlineColor=null,string? Font=null,int? FontSize=null)
+{
+    public int? PaddingTop {get;init;}
+    public int? PaddingBottom {get;init;}
+    // Older site files used a checkbox for zero bottom spacing.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RemoveBottomPadding {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int? EffectiveBottom=>PaddingBottom??(RemoveBottomPadding?0:null);
+    public string BlockCss(){
+        var top=PaddingTop is >=0?$"padding-top:{PaddingTop}px;":"";
+        var bottom=EffectiveBottom is >=0?$"padding-bottom:{EffectiveBottom}px;":"";
+        return Css()+top+bottom;
+    }
+    public static IReadOnlyDictionary<string,string> Fonts {get;}=new Dictionary<string,string>{
+        ["Dancing Script"]="'Dancing Script', cursive",
+        ["Oswald"]="Oswald, sans-serif",
+        ["Montserrat"]="Montserrat, sans-serif",
+        ["Playfair Display"]="'Playfair Display', serif",
+        ["Inter"]="PortfolioInter, sans-serif",
+        ["Arial"]="Arial, sans-serif",
+        ["Verdana"]="Verdana, sans-serif",
+        ["Trebuchet MS"]="'Trebuchet MS', sans-serif",
+        ["Georgia"]="Georgia, serif",
+        ["Times New Roman"]="'Times New Roman', serif",
+        ["Courier New"]="'Courier New', monospace",
+        ["System UI"]="system-ui, sans-serif"
+    };
+    public const int MinSize=10, MaxSize=96;
+    public static TextFormat Default(string kind)=>new(Bold:kind=="Heading");
+    static bool IsColor(string? value)=>value is {Length:7} && value[0]=='#' && value.Skip(1).All(Uri.IsHexDigit);
+    public string Css(){
+        var color=IsColor(Color) ? $"color:{Color};" : "";
+        var lineColor=IsColor(UnderlineColor)?UnderlineColor:"currentColor";
+        var line=Underline?$"text-decoration:underline solid {lineColor} 0.08em;text-underline-offset:0.16em;":"";
+        var font=Font!=null && Fonts.TryGetValue(Font,out var family)?$"font-family:{family};":"";
+        var size=FontSize is >=MinSize and <=MaxSize?$"font-size:{FontSize}px;":"";
+        return font+size+color+line+(Bold?"font-weight:700;":"font-weight:400;")+(Italic?"font-style:italic;":"");
+    }
+}
 public class Block(string kind, string text="", string url="", string caption=""){
- // Null includes future products. An empty set intentionally displays none.
+ [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+ public TextFormat? Format {get;init;}
  [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
  public LunchMenu? Lunch {get;init;}
  public List<GalleryPhoto>? Photos {get;init;}
+ // Null includes future products. An empty set intentionally displays none.
  public HashSet<Guid>? ProductIds {get;init;}
  public ContactContent? Contact {get;init;}
  public AboutContent? About {get;init;}

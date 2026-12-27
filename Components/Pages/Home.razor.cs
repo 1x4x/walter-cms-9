@@ -28,6 +28,23 @@ public partial class Home{
     const int SingleColumn=3;
     int layout,index,source;
     int? bannerHeight;
+    TextFormat textFormat=new();
+    int? TopPadding{
+        get=>textFormat.PaddingTop;
+        set=>textFormat=textFormat with {PaddingTop=value};
+    }
+    int? BottomPadding{
+        get=>textFormat.EffectiveBottom;
+        set=>textFormat=textFormat with {PaddingBottom=value,RemoveBottomPadding=false};
+    }
+    string SelectedFont{
+        get=>textFormat.Font??"";
+        set=>textFormat=textFormat with {Font=TextFormat.Fonts.ContainsKey(value)?value:null};
+    }
+    int? SelectedSize{
+        get=>textFormat.FontSize;
+        set=>textFormat=textFormat with {FontSize=value};
+    }
     string? BannerStyle(Block item){
         var height=editing==item && modal=="Banner"?bannerHeight:item.BannerHeight;
         return height is >=1 and <=4000 ? $"--banner-height:{height}px" : null;
@@ -170,6 +187,9 @@ public partial class Home{
         finally{uploading=false;}
     }
     void Apply(){
+        if((modal is "Text" or "Heading") && (TopPadding<0 || BottomPadding<0)){
+            error="Padding must be zero or greater.";return;
+        }
         title=title.Trim();url=url.Trim();
         switch(modal){
             case "Contact":
@@ -245,7 +265,10 @@ public partial class Home{
                     error="Use an HTTPS address, local path, #anchor or leave the destination blank.";return;
                 }
                 var row=page!.Rows[source];
-                row[row.IndexOf(editing!)]=modal=="Home" ? new Block("Home"){Hero=hero} : new(modal,title,url,caption){BannerHeight=modal=="Banner"?bannerHeight:null};break;
+                row[row.IndexOf(editing!)]=modal=="Home" ? new Block("Home"){Hero=hero} : new(modal,title,url,caption){
+                    BannerHeight=modal=="Banner"?bannerHeight:null,
+                    Format=(modal is "Text" or "Heading") && textFormat!=TextFormat.Default(modal)?textFormat:null
+                };break;
         }
         Close();Dirty();
     }
@@ -280,6 +303,7 @@ public partial class Home{
         if(b.Kind=="About")about=(b.About??new AboutContent()) with {};
         if(b.Kind=="Experience")experience=b.Experience?.Copy()??new();
         if(b.Kind=="Home")hero=b.Hero?.Copy()??new();
+        textFormat=b.Format??TextFormat.Default(b.Kind);
         Open(b.Kind);editing=b;source=col;title=b.Text;url=b.Url;caption=b.Caption;bannerHeight=b.BannerHeight;
     }
     void Drop(int col,Block? before=null){

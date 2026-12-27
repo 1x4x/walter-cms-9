@@ -3,16 +3,25 @@
         <table>
             <caption>Dagens Lunch
                 @if(Menu.Weekdays){
-                    <LunchCalendar @bind-Date="date"/>
+                    <LunchCalendar Date="date" DateChanged="SelectDay" WeekChanged="SelectWeek" WholeWeek="wholeWeek"/>
                 }
             </caption>
             @if(Menu.Hours!=""){<thead><tr><th colspan="2">@Menu.Hours</th></tr></thead>}
-            <tbody>
-                @if(Rows.Count==0){<tr><td colspan="2">Ingen lunchmeny publicerad för @date.ToString("dddd d MMMM",Swedish).</td></tr>}
-                @foreach(var dish in Rows){
-                    <tr><th scope="row">@dish.Name</th><td>@dish.Price?.ToString("0.##",Swedish) kr</td></tr>
+            @if(Menu.Weekdays){
+                @foreach(var day in Days){
+                    var dishes=Menu.Calendar.GetValueOrDefault(day);
+                    <tbody>
+                        <tr class="lunch-day"><th colspan="2" scope="rowgroup">@Swedish.TextInfo.ToTitleCase(day.ToString("dddd d MMMM",Swedish))@(day==today?" · Idag":"")</th></tr>
+                        @if(dishes is {Count:>0}){ @DishRows(dishes) }
+                        else{<tr><td colspan="2">Ingen lunchmeny publicerad.</td></tr>}
+                    </tbody>
                 }
-            </tbody>
+                @if(wholeWeek && NextMenu is DateOnly next){
+                    <tbody><tr><td colspan="2"><button @onclick:stopPropagation @onclick="()=>SelectWeek(next)">Nästa meny · @next.ToString("d MMMM",Swedish) →</button></td></tr></tbody>
+                }
+            }else{
+                <tbody>@DishRows(Menu.Items)</tbody>
+            }
             @if(Menu.Note!=""){<tfoot><tr><td colspan="2"><strong>@Menu.Note</strong></td></tr></tfoot>}
         </table>
     </div>
@@ -22,7 +31,19 @@
 @code {
     [Parameter] public LunchMenu? Menu {get;set;}
     [Parameter] public bool Editing {get;set;}
-    List<LunchItem> Rows=>Menu!.Weekdays?(Menu.Calendar.GetValueOrDefault(date)??[]):Menu.Items;
-    DateOnly date=LunchMenu.Today();
+    readonly DateOnly today=LunchMenu.Today();
+    DateOnly date=LunchMenu.CurrentWorkday();
+    bool wholeWeek=true;
+    DateOnly Monday=>LunchMenu.Monday(date);
+    IEnumerable<DateOnly> Days=>wholeWeek?Enumerable.Range(0,5).Select(Monday.AddDays):[date];
+    DateOnly? NextMenu=>Days.Any(d=>Menu!.Calendar.GetValueOrDefault(d)?.Count>0)?null:
+        Menu!.Calendar.Where(k=>k.Key>Monday.AddDays(4) && k.Value.Count>0).Select(k=>(DateOnly?)k.Key).Min();
+    void SelectDay(DateOnly day){date=day;wholeWeek=false;}
+    void SelectWeek(DateOnly day){date=day;wholeWeek=true;}
+    RenderFragment DishRows(List<LunchItem> dishes)=>@<text>
+        @foreach(var dish in dishes){
+            <tr><th scope="row">@dish.Name</th><td>@dish.Price?.ToString("0.##",Swedish) kr</td></tr>
+        }
+    </text>;
     static readonly System.Globalization.CultureInfo Swedish=System.Globalization.CultureInfo.GetCultureInfo("sv-SE");
 }

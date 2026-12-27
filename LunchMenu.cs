@@ -8,11 +8,12 @@ public sealed class LunchItem
 
 public sealed class LunchMenu
 {
-    public static DateOnly Today(){
-        var today=DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow,"Europe/Stockholm").DateTime);
-        return today.DayOfWeek switch {
-            DayOfWeek.Saturday=>today.AddDays(2), DayOfWeek.Sunday=>today.AddDays(1), _=>today
-        };
+    public static DateOnly Today()=>DateOnly.FromDateTime(
+        TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow,"Europe/Stockholm").DateTime);
+    public static DateOnly Monday(DateOnly day)=>day.AddDays(-(((int)day.DayOfWeek+6)%7));
+    public static DateOnly CurrentWorkday(){
+        var today=Today();
+        return today.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? Monday(today) : today;
     }
     public bool Weekdays {get;set;}
     public Dictionary<DateOnly,List<LunchItem>> Calendar {get;set;}=[];
