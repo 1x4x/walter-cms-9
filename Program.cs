@@ -87,6 +87,17 @@ app.MapPost("/admin/signout",async (HttpContext ctx,Microsoft.AspNetCore.Antifor
     await ctx.SignOutAsync("Admin");
     return Results.Redirect("/");
 });
+var store=app.Services.GetRequiredService<Store>();
+store.PrepareImages();
+app.MapGet("/media/{folder}/{name}",(string folder,string name)=>{
+    if(!Enum.GetValues<ImageFolder>().Any(f=>f.DirectoryName()==folder) ||
+       !System.Text.RegularExpressions.Regex.IsMatch(name,@"\A[A-F0-9]{64}\.(jpg|png|webp)\z"))
+        return Results.NotFound();
+    var path=Path.Combine(store.ImageRoot,folder,name);
+    if(!File.Exists(path))return Results.NotFound();
+    var type=Path.GetExtension(name) switch {".jpg"=>"image/jpeg",".png"=>"image/png",_=>"image/webp"};
+    return Results.File(path,type);
+});
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

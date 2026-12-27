@@ -4,8 +4,12 @@ namespace Walter;
 public sealed record PortfolioProject(string Name, string Summary, string Details, string Cover, string Website, string Repository, string Tags);
 
 public record Link(string Title, string Url);
+public sealed record GalleryPhoto(string Id){
+    public string Caption {get;set;}="";
+}
 public class Block(string kind, string text="", string url="", string caption=""){
  // Null includes future products. An empty set intentionally displays none.
+ public List<GalleryPhoto>? Photos {get;init;}
  public HashSet<Guid>? ProductIds {get;init;}
  public ContactContent? Contact {get;init;}
  public AboutContent? About {get;init;}
@@ -15,6 +19,8 @@ public class Block(string kind, string text="", string url="", string caption=""
  public string Text {get;}=text;
  public string Url {get;}=url;
  public string Caption {get;}=caption;
+ [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+ public int? BannerHeight {get;init;}
 }
 public class Sheet(string title, int layout)
 {
@@ -23,38 +29,26 @@ public class Sheet(string title, int layout)
     public string Path {get;set;}="/p/"+Guid.NewGuid().ToString("N");
     public List<Block>[] Rows {get;set;}=[[],[],[],[]];
 }
-public record ImageAsset(string Id, string Name, string Source);
+public record ImageAsset(string Id, string Name, string Source){
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ImageFolder? Folder {get;init;}
+}
 public class Site : Catalog
 {
     [System.Text.Json.Serialization.JsonPropertyName("Banners")]
     public List<ImageAsset> Library {get;set;}=[];
-    public IEnumerable<ImageAsset> GalleryImages() => Library
+    public IEnumerable<ImageAsset> GalleryImages() => Library.Where(a=>a.Folder==null)
         .Append(new ImageAsset("/peak.jpg","Mountain peak","/peak.jpg"))
         .Append(new ImageAsset("/lake.jpg","Lakeside cabin","/lake.jpg"));
 
-    public string ImageSource(string id) => Library.Find(b=>b.Id==id)?.Source ?? id;
+    public string ImageSource(string id) => id.StartsWith("/media/") && !PreviewUploads
+        ? id : Library.Find(b=>b.Id==id)?.Source ?? id;
+    [System.Text.Json.Serialization.JsonIgnore] public bool PreviewUploads {get;private set;}
 
-    public string RememberImage(string source, string name)
-    {
-        var existing=Library.Find(b=>b.Source==source);
-        if(existing!=null) return existing.Id;
-        var asset=new ImageAsset("banner:"+Guid.NewGuid().ToString("N"),name,source);
-        Library.Insert(0,asset);
-        return asset.Id;
-    }
-
-    // Migrate old inline uploads before an editor can replace or delete them.
     public void ImportImages()
     {
-        foreach(var page in Pages)
-        foreach(var row in page.Rows)
-        for(var i=0;i<row.Count;i++)
-        {
-            var block=row[i];
-            if(block.Kind is not ("Banner" or "Image") || !block.Url.StartsWith("data:image/")) continue;
-            var id=RememberImage(block.Url,page.Title+" "+block.Kind.ToLowerInvariant());
-            row[i]=new Block(block.Kind,block.Text,id,block.Caption);
-        }
+        PreviewUploads=true;
+        this.SortUploads();
     }
     public const string DefaultAccent = "#69e4be";
     public string Accent {get;set;} = DefaultAccent;
@@ -88,23 +82,40 @@ public class Site : Catalog
         return s;
     }
 }
-public class Store(IWebHostEnvironment env)
+public class Store(IWebHostEnvironment env,ILogger<Store> envLogger)
 {
     readonly string file=Path.Combine(env.ContentRootPath,"Data","site.json");
+    public string ImageRoot {get;}=Path.Combine(env.ContentRootPath,"Data","Images");
+    public void PrepareImages(){
+        var site=Read();
+        site.SortUploads();
+        site.WriteImages(ImageRoot);
+    }
     readonly object gate=new();
     public Site Read(){
         lock(gate) return File.Exists(file)?JsonSerializer.Deserialize<Site>(File.ReadAllText(file))!:Site.Example();
     }
     public bool Save(Site site){
         lock(gate){
-            if(Read().Revision!=site.Revision)return false;
+            var previous=Read();
+            if(previous.Revision!=site.Revision)return false;
+            previous.SortUploads();
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            site.WriteImages(ImageRoot);
             site.Revision++;
             try{
                 File.WriteAllText(file+".tmp",JsonSerializer.Serialize(site,new JsonSerializerOptions{WriteIndented=true}));
                 File.Move(file+".tmp",file,true);
-                return true;
             }catch{site.Revision--;throw;}
+            foreach(var asset in previous.Library.Where(a=>a.Folder is ImageFolder.Banners or ImageFolder.Content)){
+                if(site.Library.Any(a=>a.Id==asset.Id))continue;
+                var name=Path.GetFileName(ImageFolders.Create(asset.Folder!.Value,asset.Source,asset.Name).Id);
+                try{File.Delete(Path.Combine(ImageRoot,asset.Folder.Value.ToString(),name));}
+                catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){
+                    envLogger.LogWarning(ex,"Could not remove unused image {Name}",name);
+                }
+            }
+            return true;
         }
     }
 }

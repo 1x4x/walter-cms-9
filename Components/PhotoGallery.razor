@@ -1,0 +1,51 @@
+@inject IJSRuntime JS
+@if(Editing || Photos.Count>0){
+    <div class="photo-wall">
+        @if(Part.Caption!=""){<div class="intro">@Part.Caption</div>}
+        @if(Part.Text!=""){<h2>@Part.Text</h2>}
+        @if(Photos.Count==0){<button>+ Add gallery photos</button>}
+        <div class="photo-grid">
+            @for(int i=0;i<Photos.Count;i++){
+                var index=i;
+                var photo=Photos[i];
+                <button aria-label="Open photo @(index+1)" @onclick="()=>Open(index)">
+                    <img loading="lazy" draggable="false" alt="@photo.Caption" src="@Site.ImageSource(photo.Id)"/>
+                    <span>@photo.Caption</span>
+                </button>
+            }
+        </div>
+    </div>
+    <dialog @ref="viewer" class="photo-viewer" aria-label="@Part.Text" @onkeydown="Key" @onclick="Dismiss">
+        @if(current>=0 && current<Photos.Count){
+            var active=Photos[current];
+            <img src="@Site.ImageSource(active.Id)" alt="@active.Caption" @onclick:stopPropagation/>
+            <div class="photo-info" aria-live="polite">@active.Caption <small>@(current+1) / @Photos.Count</small></div>
+            @if(Photos.Count>1){
+                <button class="prev" aria-label="Previous photo" @onclick:stopPropagation @onclick="()=>Step(-1)">‹</button>
+                <button class="next" aria-label="Next photo" @onclick:stopPropagation @onclick="()=>Step(1)">›</button>
+            }
+            <button class="close" aria-label="Close photo" @onclick="Dismiss" @onclick:stopPropagation>✕</button>
+        }
+    </dialog>
+}
+@code {
+    [Parameter,EditorRequired] public Site Site {get;set;}=default!;
+    [Parameter,EditorRequired] public Block Part {get;set;}=default!;
+    [Parameter] public bool Editing {get;set;}
+    List<GalleryPhoto> Photos=>Part.Photos??[];
+    ElementReference viewer;
+    int current=-1;
+    bool opening;
+    void Open(int index){if(!Editing){current=index;opening=true;}}
+    protected override async Task OnAfterRenderAsync(bool firstRender){
+        if(!opening)return;
+        opening=false;
+        await JS.InvokeVoidAsync("projectDialog",viewer,true);
+    }
+    void Step(int delta)=>current=(current+delta+Photos.Count)%Photos.Count;
+    void Key(KeyboardEventArgs e){
+        if(e.Key=="ArrowLeft")Step(-1);
+        if(e.Key=="ArrowRight")Step(1);
+    }
+    async Task Dismiss()=>await JS.InvokeVoidAsync("projectDialog",viewer,false);
+}

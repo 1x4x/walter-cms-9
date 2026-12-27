@@ -82,7 +82,8 @@
         <img class="banner-preview uncropped" src="@PreviewSource" alt="Cover preview"/>
         <button disabled="@busy" @onclick='()=>Choose("")'>Remove cover</button>
     }
-    <label>Or select from the image library</label>
+    <label>@Kind.Label() image library</label>
+    @if(!Choices.Any()){<p>No uploads yet. Upload an image above to start this library.</p>}
     <ImageGallery Images="Choices" Disabled="busy" Selected="@draft.Cover" SelectedChanged="Choose"/>
     @if(error!=""){<p role="alert">@error</p>}
     <footer><button disabled="@busy" @onclick="()=>{draft=null;pending=null;}">Cancel</button><button disabled="@busy" class="primary" @onclick="Apply">Apply</button></footer>
@@ -120,7 +121,7 @@
         if(uploadControl?.Element is {} input)await input.FocusAsync();
     }
     ImageAsset? pending;
-    IEnumerable<ImageAsset> Choices=>pending==null ? Site.GalleryImages() : Site.GalleryImages().Prepend(pending);
+    IEnumerable<ImageAsset> Choices=>pending==null ? Site.Images(Kind.Folder()) : Site.Images(Kind.Folder()).Prepend(pending);
     string PreviewSource=>pending!=null && draft!.Cover==pending.Id ? pending.Source : Site.ImageSource(draft!.Cover);
 
     void Choose(string id){
@@ -131,7 +132,7 @@
         busy=true;
         try{
             var source=await ImageUpload.ReadAsync(args.File);
-            var saved=Site.Library.Find(a=>a.Source==source);
+            var saved=Site.Images(Kind.Folder()).FirstOrDefault(a=>a.Source==source);
             pending=saved==null ? new ImageAsset("pending",args.File.Name,source) : null;
             Choose(saved?.Id ?? "pending");
         }
@@ -167,7 +168,7 @@
         }
         foreach(var offer in draft.Campaigns)
             offer.StartUtc=DateTime.SpecifyKind(offer.StartUtc??now,DateTimeKind.Utc);
-        if(pending!=null && draft.Cover==pending.Id)draft.Cover=Site.RememberImage(pending.Source,pending.Name);
+        if(pending!=null && draft.Cover==pending.Id)draft.Cover=Site.Remember(Kind.Folder(),pending.Source,pending.Name);
         pending=null;
         if(existing)Catalog.Products[Catalog.Products.FindIndex(p=>p.Id==draft.Id)]=draft;
         else Catalog.Products.Add(draft);

@@ -41,7 +41,7 @@ Use **Layout** to change an existing page. **One column** creates a single full-
 | Logo | Navigation |
 | --- | --- |
 | ![Logo editor with image preview, brand name and upload controls](docs/screenshots/logo.png) | ![Navigation editor showing link order and menu color pickers](docs/screenshots/navigation.png) |
-| Upload a PNG, JPEG, or WebP up to 1 MB, supply an HTTPS image URL, or use text alone. Preview, replace, or delete the logo. | Add internal pages or HTTPS links, rename and reorder items, and change the text, background, and border colors. |
+| Select a logo from the logo library, upload a PNG, JPEG or WebP up to 1 MB, enter an HTTPS image URL, or use text alone. New uploads join the logo library when applied. Preview, replace, or delete the logo. | Add internal pages or HTTPS links, rename and reorder items, and change the text, background, and border colors. |
 
 Header edits apply to all pages. Select **Save changes** to persist them.
 
@@ -74,7 +74,7 @@ Use `:---`, `:---:`, or `---:` in the separator row for left, center, or right a
 
 ## Reuse images and banners
 
-Click a column image or banner to edit it. Both use the same library. Upload a PNG, JPEG or WebP up to 1 MB, choose a thumbnail from **Image library** or **Banner library**, or enter a URL. Selecting an image preserves the image description or the banner headline and subtitle. Choose **Apply** and **Save changes** to keep uploads in the shared library, even after replacing or removing a banner. Cancel discards pending uploads. URL-only images are not copied into the library.
+Click a column image or banner to edit it. Set **Banner height (px)** for an individual banner or choose **Reset to auto**. Text can expand the banner to avoid clipping on narrow screens. Banners and content images have separate libraries. Upload a PNG, JPEG or WebP up to 1 MB, choose a thumbnail from **Image library** or **Banner library**, or enter a URL. Selecting an image preserves the image description or the banner headline and subtitle. Choose **Apply** and **Save changes** to keep uploads in their respective libraries, even after replacing or removing a banner. Cancel discards pending uploads. URL-only images are not copied into the library.
 
 The first save imports existing embedded image and banner uploads into the library. Use only the updated editor to save this file because older versions do not preserve library entries.
 
@@ -136,7 +136,7 @@ These three page parts operate independently. Open the corresponding catalog und
 | Catering | Catering Products | Catering Basket | `/admin/orders/catering` |
 | Food | Food Products | Food Basket | `/admin/orders/food` |
 
-Each catalog has its own currency, Stripe on/off switch, category filters and per-section product selections. The image library and server-side Stripe account are shared. Enabling Stripe for one catalog leaves the other two unchanged. Customers check out each basket separately. Ingredients are required for Catering and Food, appear on cards and in the detail view and basket, and are copied into the order at checkout.
+Each catalog has its own currency, Stripe on/off switch, category filters and per-section product selections. Each catalog has its own image library. The server-side Stripe account is shared. Enabling Stripe for one catalog leaves the other two unchanged. Customers check out each basket separately. Ingredients are required for Catering and Food, appear on cards and in the detail view and basket, and are copied into the order at checkout.
 
 Existing products and orders stay in their original locations. Catering and Food orders use `Data/Orders/Catering` and `Data/Orders/Food`. Use the latest editor to avoid losing newer catalog fields when saving.
 
@@ -179,7 +179,7 @@ A newly saved order triggers one background delivery attempt with the shop, orde
 
 ### Catalog images
 
-In Products, Catering Products or Food Products, open **Add product** or edit an item. Upload a PNG, JPEG or WebP up to 1 MB, or select a thumbnail from the shared image library. **Apply** keeps the selected upload in the library. **Save changes** persists the catalog and images. Removing a cover leaves the saved image available for reuse.
+In Products, Catering Products or Food Products, open **Add product** or edit an item. Upload a PNG, JPEG or WebP up to 1 MB, or select a thumbnail from that catalog’s image library. **Apply** keeps the selected upload in the library. **Save changes** persists the catalog and images. Removing a cover leaves the saved image available for reuse.
 
 ### Order images
 
@@ -208,3 +208,15 @@ Open **Sales & campaigns** under Commerce. Choose Products, Catering or Food and
 Sort by units, gross sales or the biggest drop in units. Check individual items or select up to three eligible bestsellers. Choose an amount or percentage off and a duration. The preview shows each sale price and the percentage increase in volume needed to match regular-price revenue. Review costs separately before deciding. Existing campaign overlaps are skipped.
 
 Click **Apply campaign** and **Save changes**. The **On offer** column counts discounted units using the regular price captured on new orders. Older orders still contribute to total sales but lack this comparison.
+
+### Image folders
+
+Banner, content image, logo, product, catering and food editors each show their own uploads. **Save changes** writes images into `Data/Images/Banners`, `Data/Images/Content`, `Data/Images/Logos`, `Data/Images/Products`, `Data/Images/Catering` and `Data/Images/Food`. Identical uploads are reused within a folder. The same file can be uploaded independently to another folder.
+
+The CMS rebuilds missing files from the site JSON at startup. Existing uploaded logos and catalog covers are sorted by their current use. The next editor save records this organization. Images still used in page content or projects remain available there. External URLs and bundled sample images keep their existing paths. Order attachments remain private to their orders.
+
+### Gallery page part
+
+Drag **Gallery** onto a page, click **Add gallery photos**, and upload up to 30 PNG, JPEG or WebP files at a time (1 MB each). Choose photos from the dedicated gallery library, add optional captions and use the arrows to reorder. Removing a photo from one gallery keeps it available for reuse. Click **Apply**, then **Save changes**. The CMS writes files to `Data/Images/gallery` and keeps the originals in the site JSON.
+
+Visitors can click a photo to enlarge it, browse with the arrow keys and press Escape to close. Link to the first gallery on the home page with `/#gallery`, or append `#gallery` to another page’s public URL.

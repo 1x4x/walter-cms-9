@@ -27,6 +27,11 @@ public partial class Home{
     string status="Saved",modal="",error="",title="",url="",caption="";
     const int SingleColumn=3;
     int layout,index,source;
+    int? bannerHeight;
+    string? BannerStyle(Block item){
+        var height=editing==item && modal=="Banner"?bannerHeight:item.BannerHeight;
+        return height is >=1 and <=4000 ? $"--banner-height:{height}px" : null;
+    }
     List<Link> links=[];
     string[] colors=[];
     ContactContent contact=new();
@@ -35,7 +40,7 @@ public partial class Home{
     HeroContent hero=new();
     Block? picked,editing;
     static readonly string[] Colors=["Text","Background","Border"],Layouts=["Small / Big","Big / Small","Three equal","One column"];
-    static readonly (string,string)[] Parts=[("Home","house"),("About","user"),("Experience","briefcase"),("Contact","envelope"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Products","shopping-bag"),("Catering","utensils"),("Food","pizza"),("Table","table"),("Image","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
+    static readonly (string,string)[] Parts=[("Home","house"),("About","user"),("Experience","briefcase"),("Contact","envelope"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Products","shopping-bag"),("Catering","utensils"),("Food","pizza"),("Table","table"),("Image","image"),("Gallery","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
     protected override void OnParametersSet(){
         site=Db.Read();
         if(Builder)site.ImportImages();
@@ -95,7 +100,7 @@ public partial class Home{
     static bool Picture(string s)=>s==""||Valid(s)||new[]{"png","jpeg","webp"}.Any(t=>s.StartsWith($"data:image/{t};base64,"));
     bool PutLink(){
         var x=new Link(title.Trim(),url.Trim());
-        if(x.Title==""||!Valid(x.Url)||links.Where((_,i)=>i!=index).Contains(x)){error="Enter a unique link with a name and a page or HTTPS URL.";return false;}
+        if(x.Title==""||(x.Url!="#gallery"&&!Valid(x.Url))||links.Where((_,i)=>i!=index).Contains(x)){error="Enter a unique link with a name and a page or HTTPS URL.";return false;}
         if(index<0)links.Add(x);else links[index]=x;
         ResetLink();return true;
     }
@@ -103,7 +108,8 @@ public partial class Home{
     readonly List<ImageAsset> pending=[];
     readonly HashSet<string> removedImages=[];
     ImageAsset? confirmImage;
-    IEnumerable<ImageAsset> Gallery => pending.Concat(site.GalleryImages()).Where(a=>!removedImages.Contains(a.Id));
+    ImageFolder CurrentFolder=>modal=="Banner"?ImageFolder.Banners:ImageFolder.Content;
+    IEnumerable<ImageAsset> Gallery => pending.Concat(site.Images(CurrentFolder)).Where(a=>!removedImages.Contains(a.Id));
     string? OtherUsage(string id){
         foreach(var sheet in site.Pages){
             if(sheet.Rows.SelectMany(row=>row).Any(b=>b!=editing && (b.Url==id || b.Hero?.Portrait==id)))
@@ -130,27 +136,16 @@ public partial class Home{
     }
     async Task UploadImage(InputFileChangeEventArgs args)
     {
-        var file=args.File;
-        if(file.Size is 0 or > 1048576 || file.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
-        {
-            error="Select a PNG, JPEG or WebP up to 1 MB.";
-            return;
-        }
         uploading=true;
         try
         {
-            using var buffer=new MemoryStream();
-            await using var stream=file.OpenReadStream(1048576);
-            await stream.CopyToAsync(buffer);
-            var data=$"data:{file.ContentType};base64,"+Convert.ToBase64String(buffer.ToArray());
-            var asset=Gallery.FirstOrDefault(b=>b.Source==data);
-            if(asset==null)
-            {
-                asset=new("banner:"+Guid.NewGuid().ToString("N"),file.Name,data);
-                pending.Insert(0,asset);
-            }
+            var data=await ImageUpload.ReadAsync(args.File);
+            var asset=ImageFolders.Create(CurrentFolder,data,args.File.Name);
+            removedImages.Remove(asset.Id);
+            if(!Gallery.Any(a=>a.Id==asset.Id))pending.Insert(0,asset);
             ChooseImage(asset.Id);
         }
+        catch(InvalidDataException ex){error=ex.Message;}
         catch(IOException){error="Upload failed. Please try again.";}
         finally{uploading=false;}
     }
@@ -200,8 +195,11 @@ public partial class Home{
                 site.Menu=links;site.Ink=colors[0];site.Background=colors[1];site.Border=colors[2];break;
 
             default:
-                if(modal=="Button"&&!Valid(url)){error="Choose a valid image or destination.";return;}
+                if(modal=="Button"&&url!="#gallery"&&!Valid(url)){error="Choose a valid image or destination.";return;}
                 if(modal=="Table" && TableMarkdown.Render(title)==null){error="Fix the table before applying.";return;}
+                if(modal=="Banner" && bannerHeight is <1 or >4000){
+                    error="Enter a height from 1 to 4000 pixels or leave it blank for automatic height.";return;
+                }
                 if(modal is "Banner" or "Image"){
                     if(uploading || (url=="" ? modal=="Image" : !Valid(url) && !Gallery.Any(b=>b.Id==url))){
                         error="Select an image or enter an HTTPS URL.";return;
@@ -213,7 +211,7 @@ public partial class Home{
                     error="Use an HTTPS address, local path, #anchor or leave the destination blank.";return;
                 }
                 var row=page!.Rows[source];
-                row[row.IndexOf(editing!)]=modal=="Home" ? new Block("Home"){Hero=hero} : new(modal,title,url,caption);break;
+                row[row.IndexOf(editing!)]=modal=="Home" ? new Block("Home"){Hero=hero} : new(modal,title,url,caption){BannerHeight=modal=="Banner"?bannerHeight:null};break;
         }
         Close();Dirty();
     }
@@ -225,6 +223,7 @@ public partial class Home{
         "Home"=>new(k){Hero=new()},
         "Table"=>new(k,TableMarkdown.Example),
         "Banner"=>new(k,"Your headline","/peak.jpg","Add a subtitle"),
+        "Gallery"=>new(k,"Gallery","","Take a look inside"){Photos=[]},
         "Image"=>new(k,"Lake","/lake.jpg"),
         "Button"=>new(k,"Learn more",site.Pages[0].Path),
         _=>new(k,k=="Text"?"Click to edit this paragraph.":k)
@@ -233,7 +232,7 @@ public partial class Home{
     void Clear()=>picked=null;
     void Delete(Block b,int col){page!.Rows[col].Remove(b);Clear();Dirty();}
     void ClickPart(int col,Block b){if(!Editing)return;if(picked!=null)Drop(col,b);else Edit(b,col);}
-    void ApplyProducts(Block replacement){
+    void ApplyBlock(Block replacement){
         var row=page!.Rows[source];
         row[row.IndexOf(editing!)]=replacement;
         Close();
@@ -247,7 +246,7 @@ public partial class Home{
         if(b.Kind=="About")about=(b.About??new AboutContent()) with {};
         if(b.Kind=="Experience")experience=b.Experience?.Copy()??new();
         if(b.Kind=="Home")hero=b.Hero?.Copy()??new();
-        Open(b.Kind);editing=b;source=col;title=b.Text;url=b.Url;caption=b.Caption;
+        Open(b.Kind);editing=b;source=col;title=b.Text;url=b.Url;caption=b.Caption;bannerHeight=b.BannerHeight;
     }
     void Drop(int col,Block? before=null){
         if(!Editing)return;

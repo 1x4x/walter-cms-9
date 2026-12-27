@@ -61,7 +61,7 @@
 <div class="frame @(page.Layout==SingleColumn?"single":"") @(Editing && mobile?"mobile":"")">
 <nav style="color:@site.Ink;background:@site.Background;border-color:@site.Border">
 <strong class="brand">
-@if(site.Image!=""){<img class="@(site.Image=="/summit.svg"?"summit-mark":"")" src="@site.Image" alt="@site.LogoAlt"/>}@site.Logo
+@if(site.Image!=""){<img class="@(site.Image=="/summit.svg"?"summit-mark":"")" src="@site.ImageSource(site.Image)" alt="@site.LogoAlt"/>}@site.Logo
 @if(Editing){<button class="brand-edit" title="Manage logo" @onclick="()=>logoOpen=true">@Icon(HasLogo?"pencil":"plus") @if(!HasLogo){<span>Add logo</span>}</button>}
 </strong>
 @foreach(var l in site.Menu){
@@ -103,8 +103,10 @@
 @if(logoOpen){
 <LogoEditor Site="site" Changed="Dirty" Closed="()=>logoOpen=false"/>
 }
-@if(modal is "Products" or "Catering" or "Food"){
-    <ProductSelection Kind="Enum.Parse<Shop>(modal)" Site="site" Part="editing!" Applied="ApplyProducts" Changed="Dirty" Closed="Close"/>
+@if(modal=="Gallery"){
+    <GalleryEditor Site="site" Part="editing!" Applied="ApplyBlock" Closed="Close"/>
+}else if(modal is "Products" or "Catering" or "Food"){
+    <ProductSelection Kind="Enum.Parse<Shop>(modal)" Site="site" Part="editing!" Applied="ApplyBlock" Changed="Dirty" Closed="Close"/>
 }else if(modal!=""){
 <div class="veil"><article class="@(modal is "About" or "Experience" or "Home" or "Table" or "Banner" or "Image"?"wide":"")" role="dialog" aria-label="@modal">
 <section><h2>@modal</h2><div class="push"></div><button title="Close" @onclick="Close">@Icon("x")</button></section>
@@ -191,7 +193,15 @@ var idx=links.IndexOf(entry);
 <textarea @bind="title"></textarea>
 }
 @if(modal is "Banner" or "Image"){
-    @if(modal=="Banner"){<label>Subtitle</label><input @bind="caption"/>}
+    @if(modal=="Banner"){
+        <label>Subtitle</label><input @bind="caption"/>
+        <label for="banner-height">Banner height (px)</label>
+        <div class="banner-sizing">
+            <input id="banner-height" type="number" min="1" max="4000" placeholder="Auto" @bind="bannerHeight" @bind:event="oninput"/>
+            <button type="button" @onclick="()=>bannerHeight=null">Reset to auto</button>
+        </div>
+        <p>Leave blank for automatic sizing. The banner grows if the text needs more room.</p>
+    }
     <div class="banner-form">
         <div>
             <label>Selected image</label>
@@ -200,11 +210,11 @@ var idx=links.IndexOf(entry);
                 @if(modal=="Banner"){
                     <button disabled="@uploading" @onclick='()=>ChooseImage("")'>Remove picture</button>
                 }
-                @if(Gallery.FirstOrDefault(a=>a.Id==url && a.Id.StartsWith("banner:")) is {} upload){
+                @if(Gallery.FirstOrDefault(a=>a.Id==url) is {} upload){
                     @if(OtherUsage(upload.Id) is string usage){
                         <p>Also used by @usage. Replace it there before deleting from the library.</p>
                     }else if(confirmImage==upload){
-                        <p>Delete “@upload.Name” from the shared image library?</p>
+                        <p>Delete “@upload.Name” from the @modal library?</p>
                         <button disabled="@uploading" @onclick="()=>confirmImage=null">Keep image</button>
                         <button class="danger" disabled="@uploading" @onclick="()=>DeleteImage(upload)">Confirm deletion</button>
                     }else{
@@ -219,12 +229,12 @@ var idx=links.IndexOf(entry);
             <label for="banner-file">Upload PNG, JPEG or WebP (up to 1 MB)</label>
             <InputFile id="banner-file" disabled="@uploading" accept="image/png,image/jpeg,image/webp" OnChange="UploadImage"/>
             <label for="banner-url">Or use an image URL</label>
-            <input id="banner-url" disabled="@uploading" value="@(url.StartsWith("banner:")?"":url)" placeholder="https://… or /image.jpg"
+            <input id="banner-url" disabled="@uploading" value="@(Gallery.Any(a=>a.Id==url)?"":url)" placeholder="https://… or /image.jpg"
                    @onchange='e=>ChooseImage(e.Value?.ToString()??"")'/>
         </div>
     </div>
     <label>@modal library</label>
-    <p>Choose an image from any page. Select an upload to manage it. Apply and save changes to keep uploads and deletions.</p>
+    <p>Only @CurrentFolder uploads appear here. Select an upload to manage it. Apply and save changes to keep uploads and deletions.</p>
     <ImageGallery Images="Gallery" Selected="@url" SelectedChanged="ChooseImage" Disabled="uploading"/>
 }
 @if(modal=="Button"){@Destination()}
@@ -247,7 +257,7 @@ RenderFragment Destination()=>@<div><input placeholder="https://… or /path" @b
 RenderFragment Icon(string name)=>@<svg aria-hidden="true"><use href="@($"/icons.svg#{name}")"/></svg>;
 RenderFragment Column(int col)=>@<div class="zone">
 @foreach(var item in page!.Rows[col]){
-<div class="part @(item.Kind is "Heading" or "Text" or "Quote" or "Table" or "Button" or "Divider" ? "inset" : "")" id="@((item.Kind is "Projects" or "Contact" or "About") && page.Rows.SelectMany(r=>r).First(b=>b.Kind==item.Kind)==item ? item.Kind.ToLowerInvariant():null)" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
+<div class="part @(item.Kind is "Heading" or "Text" or "Quote" or "Table" or "Button" or "Divider" ? "inset" : "")" id="@((item.Kind is "Projects" or "Contact" or "About" or "Gallery") && page.Rows.SelectMany(r=>r).First(b=>b.Kind==item.Kind)==item ? item.Kind.ToLowerInvariant():null)" @key="item" draggable="@(Editing?"true":"false")" @ondragstart="()=>Pick(item,col)" @ondragend="Clear" @ondragover:preventDefault @ondrop="()=>Drop(col,item)" @onclick="()=>ClickPart(col,item)">
 @if(Editing){<div class="tools" @onclick:stopPropagation>
 <button title="Move" @onclick="()=>Pick(item,col)">@Icon("grip-vertical")</button>
 <button title="Edit" @onclick="()=>Edit(item,col)">@Icon("pencil")</button>
@@ -257,7 +267,7 @@ case "Contact":<PortfolioContact @key="preview" Content="@(item.Contact??new Con
 case "About":<PortfolioAbout Content="@(item.About??new AboutContent())"/>break;
 case "Experience":<ExperienceTimeline Content="@(item.Experience??new ExperienceContent())"/>break;
 case "Home":<PortfolioHome Content="@(item.Hero??new HeroContent())" Site="site" Page="page" Editing="Editing" Preview="preview" Follow="Follow"/>break;
-case "Banner":<div class="banner">@if(item.Url!=""){<img draggable="false" src="@site.ImageSource(item.Url)" alt=""/>}<h1>@item.Text</h1><div>@item.Caption</div></div>break;
+case "Banner":<div class="banner" style="@BannerStyle(item)">@if(item.Url!=""){<img draggable="false" src="@site.ImageSource(item.Url)" alt=""/>}<h1>@item.Text</h1><div>@item.Caption</div></div>break;
 case "Products":case "Catering":case "Food":
     var kind=Enum.Parse<Shop>(item.Kind);
     <Products Kind="kind" Site="site" Part="item" Configure="()=>Edit(item,col)" Editing="Editing" Manage="()=>managing=kind" Add="p=>AddProduct(kind,p)"/>
@@ -268,6 +278,7 @@ case "Projects":
 case "Table": @TableView(item.Text) break;
 case "Heading":<h2>@item.Text</h2>break;
 case "Text":<div class="copy">@item.Text</div>break;
+case "Gallery":<PhotoGallery Site="site" Part="item" Editing="Editing"/>break;
 case "Image":<img draggable="false" src="@site.ImageSource(item.Url)" alt="@item.Text"/>break;
 case "Button":<a class="cta" href="@item.Url" @onclick:preventDefault="@(Editing || (preview && site.Pages.Any(p=>p.Path==item.Url)))" @onclick="()=>{if(!Editing)Follow(item.Url);}">@item.Text @Icon("arrow-right")</a>break;
 case "Divider":<hr/>break;

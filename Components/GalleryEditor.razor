@@ -1,0 +1,71 @@
+<div class="veil">
+<article class="wide" role="dialog" aria-label="Edit gallery">
+    <section><h2>Gallery</h2><div class="push"></div><button disabled="@busy" @onclick="Closed" aria-label="Close">✕</button></section>
+    <div class="hero-fields">
+        <div><label for="gallery-intro">Intro</label><input id="gallery-intro" @bind="intro"/></div>
+        <div><label for="gallery-title">Heading</label><input id="gallery-title" @bind="heading"/></div>
+    </div>
+    <label for="gallery-upload">Upload photos · PNG, JPEG or WebP, up to 1 MB each</label>
+    <InputFile id="gallery-upload" multiple accept="image/png,image/jpeg,image/webp" disabled="@busy" @key="fileKey" OnChange="Upload"/>
+    @if(busy){<p role="status">Uploading photos…</p>}
+    @if(error!=""){<p role="alert" class="danger">@error</p>}
+    @if(Available.Any()){
+        <label>Gallery library</label>
+        <ImageGallery Images="Available" Disabled="busy" SelectedChanged="Add"/>
+    }
+    <h3>Selected photos (@photos.Count)</h3>
+    @foreach(var photo in photos){
+        var index=photos.IndexOf(photo);
+        <div class="gallery-entry" @key="photo.Id">
+            <img src="@AssetsById[photo.Id].Source" alt=""/>
+            <input aria-label="Caption @(index+1)" placeholder="Optional caption" @bind="photo.Caption" maxlength="160"/>
+            <button disabled="@(index==0)" aria-label="Move earlier" @onclick="()=>Move(index,-1)">↑</button>
+            <button disabled="@(index==photos.Count-1)" aria-label="Move later" @onclick="()=>Move(index,1)">↓</button>
+            <button aria-label="Remove from gallery" @onclick="()=>photos.Remove(photo)">✕</button>
+        </div>
+    }
+    <p>Removing a photo from this gallery keeps it available in the gallery library.</p>
+    <footer><button disabled="@busy" @onclick="Closed">Cancel</button>
+        <button class="primary" disabled="@busy" @onclick="Apply">Apply</button></footer>
+</article>
+</div>
+@code {
+    [Parameter,EditorRequired] public Site Site {get;set;}=default!;
+    [Parameter,EditorRequired] public Block Part {get;set;}=default!;
+    [Parameter] public EventCallback<Block> Applied {get;set;}
+    [Parameter] public EventCallback Closed {get;set;}
+    string heading="",intro="",error="";
+    bool busy;
+    int fileKey;
+    List<GalleryPhoto> photos=[];
+    Dictionary<string,ImageAsset> AssetsById=[];
+    List<ImageAsset> pending=[];
+    IEnumerable<ImageAsset> Available=>AssetsById.Values.Where(a=>!photos.Any(p=>p.Id==a.Id));
+    protected override void OnInitialized(){
+        heading=Part.Text;intro=Part.Caption;
+        AssetsById=Site.Images(ImageFolder.Gallery).ToDictionary(a=>a.Id);
+        photos=Part.Photos?.Where(p=>AssetsById.ContainsKey(p.Id)).Select(p=>p with {}).ToList()??[];
+    }
+    void Add(string id){
+        if(!photos.Any(p=>p.Id==id))photos.Add(new(id));
+    }
+    void Move(int i,int delta)=>(photos[i],photos[i+delta])=(photos[i+delta],photos[i]);
+    async Task Upload(InputFileChangeEventArgs args){
+        if(args.FileCount>30){error="Choose up to 30 files at a time.";return;}
+        busy=true;error="";
+        try{
+            foreach(var file in args.GetMultipleFiles(30)){
+                try{
+                    var asset=ImageFolders.Create(ImageFolder.Gallery,await ImageUpload.ReadAsync(file),file.Name);
+                    if(AssetsById.TryAdd(asset.Id,asset))pending.Add(asset);
+                    Add(asset.Id);
+                }catch(InvalidDataException ex){error+=$"{file.Name} — {ex.Message} ";}
+                catch(IOException){error+=$"Could not read {file.Name}. ";}
+            }
+        }finally{busy=false;fileKey++;}
+    }
+    Task Apply(){
+        Site.Library.InsertRange(0,pending);
+        return Applied.InvokeAsync(new Block("Gallery",heading.Trim(),"",intro.Trim()){Photos=photos});
+    }
+}

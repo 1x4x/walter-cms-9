@@ -1,5 +1,5 @@
 <div class="veil" @onkeydown="Key">
-    <article role="dialog" aria-modal="true" aria-labelledby="logo-heading">
+    <article class="wide" role="dialog" aria-modal="true" aria-labelledby="logo-heading">
         <section>
             <h2 id="logo-heading">@(confirm ? "Delete logo?" : exists ? "Edit logo" : "Create logo")</h2>
             <div class="push"></div>
@@ -20,7 +20,7 @@
                 <strong>
                     @if (ValidImage && image.Length>0)
                     {
-                        <img class="@(image=="/summit.svg"?"summit-mark":"")" src="@image" alt="@alt" @key="image" @onerror="()=>broken=true" @onload="()=>broken=false"/>
+                        <img class="@(image=="/summit.svg"?"summit-mark":"")" src="@PreviewSource" alt="@alt" @key="image" @onerror="()=>broken=true" @onload="()=>broken=false"/>
                     }
                     @name
                     @if (Empty){<small>Logo preview</small>}
@@ -29,10 +29,13 @@
             <label for="brand-name">Brand name</label>
             <input id="brand-name" @bind="name" @bind:event="oninput" maxlength="80" placeholder="Your website name"/>
             <label for="logo-url">Image URL</label>
-            <input id="logo-url" type="text" value="@(Embedded ? "" : image)" @onchange="SetUrl"
-                   placeholder="@(Embedded ? "Uploaded image · enter a URL to replace" : "https://… or /image.png")"/>
+            <input id="logo-url" type="text" value="@(LibraryImage ? "" : image)" @onchange="SetUrl"
+                   placeholder="@(LibraryImage ? "Uploaded image · enter a URL to replace" : "https://… or /image.png")"/>
             <label for="logo-upload">Upload PNG, JPEG or WebP (up to 1 MB)</label>
             <InputFile id="logo-upload" @key="image" OnChange="Upload" disabled="@busy" accept="image/jpeg,image/png,image/webp"/>
+            <label>Logo library</label>
+            @if(!Choices.Any()){<p>No uploads yet. Upload an image above to start this library.</p>}
+            <ImageGallery Images="Choices" Selected="@image" SelectedChanged="SetImage" Disabled="busy"/>
             @if (image.Length>0)
             {
                 <label for="logo-alt">Alternative text for an image-only logo</label>
@@ -62,15 +65,19 @@
     string name="", image="", alt="", error="";
     bool exists, confirm, busy, broken;
     bool Empty => string.IsNullOrWhiteSpace(name) && image=="";
-    bool Embedded => image.StartsWith("data:image/");
-    bool ValidImage => image=="" || Embedded ||
+    ImageAsset? pending;
+    IEnumerable<ImageAsset> Choices=>pending==null ? Site.Images(ImageFolder.Logos) : Site.Images(ImageFolder.Logos).Prepend(pending);
+    string PreviewSource=>pending!=null && image==pending.Id ? pending.Source : Site.ImageSource(image);
+    bool LibraryImage=>image=="pending" || Site.Images(ImageFolder.Logos).Any(a=>a.Id==image);
+    bool ValidImage => image=="" || LibraryImage ||
         (image.StartsWith('/') && !image.StartsWith("//") && !image.Contains('\\')) ||
         (Uri.TryCreate(image,UriKind.Absolute,out var uri) && uri.Scheme=="https");
 
     protected override void OnInitialized()
     {
         name=Site.Logo;
-        image=Site.Image;
+        if(Site.Image.StartsWith("data:image/"))SelectUpload(Site.Image,"Current logo");
+        else image=Site.Image;
         alt=Site.LogoAlt;
         exists=!Empty;
     }
@@ -90,22 +97,21 @@
         else SetImage(value);
     }
 
+    void SelectUpload(string source,string filename)
+    {
+        var existing=Site.Images(ImageFolder.Logos).FirstOrDefault(a=>a.Source==source);
+        pending=existing==null ? new ImageAsset("pending",filename,source) : null;
+        SetImage(existing?.Id ?? "pending");
+    }
+
     async Task Upload(InputFileChangeEventArgs args)
     {
-        var file=args.File;
-        if(file.Size is 0 or > 1048576 || file.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
-        {
-            error="Choose a PNG, JPEG or WebP file up to 1 MB.";
-            return;
-        }
         busy=true;
         try
         {
-            await using var stream=file.OpenReadStream(1048576);
-            using var buffer=new MemoryStream();
-            await stream.CopyToAsync(buffer);
-            SetImage($"data:{file.ContentType};base64,"+Convert.ToBase64String(buffer.ToArray()));
+            SelectUpload(await ImageUpload.ReadAsync(args.File),args.File.Name);
         }
+        catch(InvalidDataException ex){error=ex.Message;}
         catch(IOException){error="Upload failed. Please try again.";}
         finally{busy=false;}
     }
@@ -122,7 +128,8 @@
     async Task Apply()
     {
         Site.Logo=name.Trim();
-        Site.Image=image;
+        Site.Image=pending!=null && image==pending.Id
+            ? Site.Remember(ImageFolder.Logos,pending.Source,pending.Name) : image;
         Site.LogoAlt=image=="" ? "" : alt.Trim();
         await Changed.InvokeAsync();
         await Close();
