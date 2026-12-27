@@ -297,6 +297,7 @@ body:has(.photo-viewer[open]){overflow:hidden}
 .lunch th,.lunch td{padding:14px clamp(10px,2cqw,22px);line-height:1.45}
 .lunch thead,.lunch tfoot{background:color-mix(in srgb,var(--accent) 10%,#181b23)}
 .lunch thead th{color:var(--highlight);font-weight:600}
+.lunch tbody tr:nth-child(even){background:#292d38}
 .lunch tbody th{text-align:left;font-weight:500}
 .lunch tbody td{text-align:right;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
 .lunch tbody tr+tr>*{border-top:1px solid #373b46}
