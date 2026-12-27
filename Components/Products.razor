@@ -16,6 +16,11 @@
             <button aria-pressed="@(filter==null?"true":"false")" @onclick="()=>filter=null">All products</button>
         </div>
     }
+    @foreach(var category in Categories.Where(c=>filter==null || filter==c)){
+        @if(Catalog.CategoryNotes.TryGetValue(category,out var note)){
+            <p><span>@category · </span>@note</p>
+        }
+    }
     <div class="project-grid @(Kind==Shop.Products?"":"dish-grid")">
         @foreach(var p in visible.Where(p=>filter==null||p.Category==filter)){
             <div class="project-card product">
@@ -75,7 +80,12 @@
     string? filter;
     Block? currentPart;
     Product? selected;
-    IEnumerable<string> Categories=>visible.Select(p=>p.Category).Where(x=>x!="").Distinct().Order();
+    IEnumerable<string> Categories {
+        get {
+            var names=visible.Select(p=>p.Category).Where(x=>x!="").Distinct();
+            return Kind==Shop.Food ? names : names.Order();
+        }
+    }
     protected override void OnParametersSet(){
         visible=Catalog.Products.Where(p=>Part.ProductIds?.Contains(p.Id)??true).ToList();
         if(currentPart!=Part || (filter!=null && !Categories.Contains(filter)))

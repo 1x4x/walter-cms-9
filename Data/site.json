@@ -101,11 +101,11 @@
         "Id": "194416ac-f002-4bea-9561-ea1288731a2e",
         "Name": "Margherita",
         "Description": "",
-        "Ingredients": "ost",
-        "Category": "Italian pizza",
+        "Ingredients": "tomatsås, ost",
+        "Category": "Italiensk Pizza",
         "Cover": "/media/Food/82E44A45A194C7B0F58B3482B6791EB6F00917BA1FFBC1997EDC134CDA9453E4.jpg",
         "VatRate": null,
-        "Price": 111,
+        "Price": 115,
         "SalePrice": null,
         "PreviousLow": null,
         "SaleDays": 14,
@@ -121,11 +121,1056 @@
         ]
       },
       {
+        "Id": "725523b1-a884-4e4e-ad17-f31b0666d1eb",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Campaganola",
+        "Price": 120,
+        "Ingredients": "färska champinjoner",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "6fb5da66-75d6-4fa5-9bde-47b7699c0f71",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Vesuvio",
+        "Price": 120,
+        "Ingredients": "skinka",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "9cb04f25-f8df-48ba-b8e1-c495d9519d6b",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Capricciosa",
+        "Price": 120,
+        "Ingredients": "skinka, färska champinjoner",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "d25b150f-441f-4546-82c9-67a98118bc23",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Hawaii",
+        "Price": 120,
+        "Ingredients": "skinka, ananas",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "b19eb4d1-5f67-4ed6-9938-814f1e36846b",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Italia",
+        "Price": 125,
+        "Ingredients": "skinka, räkor, färska champinjoner",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "01e070f0-bd8d-4526-860c-2bc4257b30f8",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Romana",
+        "Price": 120,
+        "Ingredients": "skinka, räkor",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "cb6b9d21-6566-4030-b3ee-6819b17a3ae8",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Opera",
+        "Price": 120,
+        "Ingredients": "skinka, tonfisk",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "860854b9-f804-407e-806f-0d62e4fb0297",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Al Tono",
+        "Price": 120,
+        "Ingredients": "tonfisk",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "c97a18e4-bf49-49d2-9fe1-fdd98ac152dc",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Bolognese",
+        "Price": 120,
+        "Ingredients": "köttfärs, lök",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "282eefe4-cb9f-4f80-92ae-3e2f0d5ed8da",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "La banana",
+        "Price": 120,
+        "Ingredients": "skinka, banan, curry",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "ce00a5de-fd6b-4e78-82ff-9a3cdf84b886",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Rossana",
+        "Price": 125,
+        "Ingredients": "räkor, färska champinjoner, kronärtskocka",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "1f7d2ca3-2c0d-43ac-b662-1e540b5b31ed",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Gorgonzola",
+        "Price": 125,
+        "Ingredients": "skinka, gorgonzola, ost",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "a22a0857-2384-40f6-8814-c054728f1dff",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Tyresö Special",
+        "Price": 130,
+        "Ingredients": "skinka, färska champinjoner, paprika, lök",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "9c6beae9-594d-4c57-a901-20689129edea",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Bassimo",
+        "Price": 130,
+        "Ingredients": "skinka, salami, lök, oliver",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "e3adc0c7-da94-4143-809b-41894fbcc840",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Vegetarisk",
+        "Price": 130,
+        "Ingredients": "färska champinjoner, paprika, lök, kronärtskocka, oliver",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "245b47f9-39d8-4d5b-83d2-0172d99d9a5d",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Bollmora Special",
+        "Price": 130,
+        "Ingredients": "kyckling, lök, färska champinjoner",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "102426ce-5e39-4f61-9ff9-cd6efd0828b4",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Tropicana",
+        "Price": 130,
+        "Ingredients": "skinka, ananas, banan, curry",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "3a4714db-66b3-489e-9ffa-b411ab0daec4",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Athena",
+        "Price": 130,
+        "Ingredients": "skinka, köttfärs, bearnaisesås",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "ff12afbc-e4e7-4ccd-90c0-cb25d57d7366",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Palermo",
+        "Price": 130,
+        "Ingredients": "räkor, musslor, tonfisk",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "4aeab7c1-dedd-4ad5-9cd6-96edaf255e24",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Ananas",
+        "Price": 130,
+        "Ingredients": "skinka, räkor, ananas, curry",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "d51cfab3-d497-4b9e-9686-6fa066d2114e",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Mamma Mia",
+        "Price": 135,
+        "Ingredients": "köttfärs, salami, lök, paprika",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "7af648d5-cb98-4a46-a09f-11eb0509df38",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Big Ben",
+        "Price": 130,
+        "Ingredients": "bacon, ägg, lök",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "3b447eca-7fac-412b-be99-9efc6940819c",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Quattro Stagioni",
+        "Price": 135,
+        "Ingredients": "skinka, räkor, musslor, färska champinjoner, oliver, kronärtskocka",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "9aaccef7-39e9-4bc4-a26d-4ae5b263f2d0",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Chrilles Special",
+        "Price": 145,
+        "Ingredients": "skinka, färska champinjoner, musslor, räkor, tonfisk, paprika, kronärtskocka",
+        "Category": "Italiensk Pizza"
+      },
+      {
+        "Id": "bfb9bf35-eddf-4dbf-a902-830f045c0aae",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Calzone",
+        "Price": 125,
+        "Ingredients": "(inbakad) skinka",
+        "Category": "Inbakade Pizzor"
+      },
+      {
+        "Id": "3832a9f9-9735-4e73-b33e-943a2cfa93b6",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Calzone Special",
+        "Price": 145,
+        "Ingredients": "(inbakad) skinka, räkor, färska champinjoner",
+        "Category": "Inbakade Pizzor"
+      },
+      {
+        "Id": "8c4831d7-0f8b-4bbe-a2b1-d8248061a6e2",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Tefat",
+        "Price": 145,
+        "Ingredients": "(dubbelinbakad) skinka, räkor, färska champinjoner",
+        "Category": "Inbakade Pizzor"
+      },
+      {
+        "Id": "447efc29-b0bc-4dc3-b00e-4142c9b0be59",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Apollo",
+        "Price": 135,
+        "Ingredients": "fetaost, bacon, lök, oliver",
+        "Category": "Fetaost Pizzor"
+      },
+      {
+        "Id": "fd7a5233-f386-4b49-8aee-8a228cc7f397",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Peasana",
+        "Price": 135,
+        "Ingredients": "fetaost, salami, färska tomater",
+        "Category": "Fetaost Pizzor"
+      },
+      {
+        "Id": "d693c291-b6f3-4114-9c3f-db4e9410c928",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Gogiano",
+        "Price": 145,
+        "Ingredients": "fetaost, färska champinjoner, lök, paprika, oliver",
+        "Category": "Fetaost Pizzor"
+      },
+      {
+        "Id": "d01d509b-96d5-4d8c-b7f3-f8fe16fdf26d",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Kebabpizza",
+        "Price": 140,
+        "Ingredients": "kebabkött, isbergssallad, lök, färska tomater, fefferoni, kebabsås, vitlökssås",
+        "Category": "Kebab Pizzor"
+      },
+      {
+        "Id": "f56567d0-0f87-4663-ad0e-a78552092495",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Gyrospizza",
+        "Price": 140,
+        "Ingredients": "gyroskött, isbergssallad, lök, färska tomater, fefferoni, gyrossås, vitlökssås",
+        "Category": "Kebab Pizzor"
+      },
+      {
+        "Id": "910e4573-a170-41a9-8e23-b351547ea3d6",
+        "Name": "Azteka",
+        "Description": "",
+        "Ingredients": "skinka, tacosås, tzatziki, jalapenos, tacokrydda",
+        "Category": "Mexikanska Pizzor",
+        "Cover": "/media/Food/E4D6D2202F8D3F7ACC6586EFAA5264EE4ACF2B432B2101B34CC7E5709483295C.jpg",
+        "VatRate": null,
+        "Price": 125,
+        "SalePrice": null,
+        "PreviousLow": null,
+        "SaleDays": 14,
+        "SaleEndsUtc": null,
+        "Campaigns": []
+      },
+      {
+        "Id": "79b2ccf7-a19c-4c2e-a71f-4e0c48065f4b",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Mexicana",
+        "Price": 130,
+        "Ingredients": "köttfärs, tacosås, jalapenos, vitlök, tacokrydda",
+        "Category": "Mexikanska Pizzor"
+      },
+      {
+        "Id": "70349211-8a05-4cfd-9380-3b560f5652bb",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Acapulco",
+        "Price": 140,
+        "Ingredients": "oxfilé, färska champinjoner, vitlök, lök, jalapenos, tacosås",
+        "Category": "Mexikanska Pizzor"
+      },
+      {
+        "Id": "3b54864b-afe4-4c1c-a617-c9b8ba73d90a",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Venedig",
+        "Price": 140,
+        "Ingredients": "oxfilé, färska champinjoner, bearnaisesås",
+        "Category": "Oxfilé Pizzor"
+      },
+      {
+        "Id": "e412752d-e0f6-4caa-b088-36d4ca52ec1f",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Milano",
+        "Price": 145,
+        "Ingredients": "oxfilé, gorgonzolaost, fefferoni",
+        "Category": "Oxfilé Pizzor"
+      },
+      {
+        "Id": "6fb81713-70ee-4a6d-a7ce-473adf147375",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Livorno",
+        "Price": 145,
+        "Ingredients": "oxfilé, lök, färska champinjoner, färska tomater, bearnaisesås",
+        "Category": "Oxfilé Pizzor"
+      },
+      {
+        "Id": "3660ee79-e063-42d7-abac-69c9fd3fc774",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Toscana",
+        "Price": 145,
+        "Ingredients": "oxfilé, fetaost, färska tomater, oliver, fefferoni",
+        "Category": "Oxfilé Pizzor"
+      },
+      {
+        "Id": "02cac4de-109f-40f7-bc43-a869d397da4f",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Quatro Formaggi",
+        "Price": 145,
+        "Ingredients": "(4 olika ostar) fetaost, mozzarella, pizzaost, gorgonzola, ruccola",
+        "Category": "Mozzarella Pizzor"
+      },
+      {
+        "Id": "9a28a5ac-59ff-429a-8668-9a5869016c31",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Roma",
+        "Price": 145,
+        "Ingredients": "parmaskinka, färska tomater, ruccola",
+        "Category": "Mozzarella Pizzor"
+      },
+      {
+        "Id": "c0070855-5a1d-41f4-a36d-adb0e9fdb83c",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Solemio",
+        "Price": 145,
+        "Ingredients": "salami, skinka, färska champinjoner, ruccola",
+        "Category": "Mozzarella Pizzor"
+      },
+      {
+        "Id": "f648e4d5-2d4d-4204-a6ca-3e02da8843d8",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Amore",
+        "Price": 145,
+        "Ingredients": "skinka, köttfärs, lök, bearnaisesås, ruccola",
+        "Category": "Mozzarella Pizzor"
+      },
+      {
+        "Id": "bd5cbe64-dd3a-48ed-9f48-0edcee56e071",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Seafood Pizza",
+        "Price": 145,
+        "Ingredients": "räkor, musslor, tonfisk, färsk vitlök, ruccola",
+        "Category": "Mozzarella Pizzor"
+      },
+      {
+        "Id": "6204d589-9d38-468d-8736-fbd30911a50c",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Napoli",
+        "Price": 145,
+        "Ingredients": "fläskfilé, färska champinjoner, paprika, lök, bearnaisesås, ruccola",
+        "Category": "Mozzarella Pizzor"
+      },
+      {
+        "Id": "e283199b-e217-4b87-8f27-9c40f9b1be51",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Ciao Ciao",
+        "Price": 150,
+        "Ingredients": "oxfilé, färska champinjoner, lök, paprika, bearnaisesås, ruccola",
+        "Category": "Mozzarella Pizzor"
+      },
+      {
+        "Id": "a1663fc7-1216-4a06-aa10-5c6c5f8fdca7",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Oxfilépasta",
+        "Price": 175,
+        "Ingredients": "(penne) champinjoner, lök, mögelost, vitlök, chili, aubergine, zucchini, vin, körsbärstomat, bechamel, parmesan, ruccola",
+        "Category": "Italiensk Pasta"
+      },
+      {
+        "Id": "3a21db10-d13d-473b-867e-c0242bcaccf8",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Kycklingpasta",
+        "Price": 155,
+        "Ingredients": "(penne) broccoli, pesto, vin, bechamel, parmesan, ruccola",
+        "Category": "Italiensk Pasta"
+      },
+      {
+        "Id": "23b1d850-ea0b-4730-b564-a2766fd22a8f",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Biffpasta",
+        "Price": 169,
+        "Ingredients": "(rigatoni) champinjoner, lök, zucchini, paprika, bechamel, parmesan, vitlök, ruccola",
+        "Category": "Italiensk Pasta"
+      },
+      {
+        "Id": "088385e0-1473-415d-b39d-9ddedb2f900c",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Pasta Carbonara",
+        "Price": 149,
+        "Ingredients": "(spaghetti) bacon, lök, ägg, bechamel, parmesan, ruccola",
+        "Category": "Italiensk Pasta"
+      },
+      {
+        "Id": "939f52c7-4cea-48bf-a86b-d74c020c39fa",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Skaldjurs pasta",
+        "Price": 179,
+        "Ingredients": "(rigatoni) scampi, grönskalmusslor, räkor, vin, vitlök, bechamel, chili, körsbärstomat, parmesan, ruccola",
+        "Category": "Italiensk Pasta"
+      },
+      {
+        "Id": "f2eb1571-8111-4881-8730-281550172c0f",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Curry pasta",
+        "Price": 159,
+        "Ingredients": "(rigatoni) marinerad kyckling, ananas, curry, paprika, bechamel, vin, parmesan, ruccola",
+        "Category": "Italiensk Pasta"
+      },
+      {
+        "Id": "a2af2ffa-16ac-45c4-bf7e-5eb4996630f0",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Pasta Bolognese",
+        "Price": 139,
+        "Ingredients": "(spaghetti) kryddig köttfärs, bechamel, parmesan, ruccola",
+        "Category": "Italiensk Pasta"
+      },
+      {
+        "Id": "98f9c953-59fe-443b-8646-d9d2c594258a",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Lasagne Alforno",
+        "Price": 145,
+        "Ingredients": "kryddig köttfärs, ost, tomatsås, parmesan, ruccola",
+        "Category": "Italiensk Pasta"
+      },
+      {
+        "Id": "387a2cf4-3b86-4488-9354-85ae4134f092",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Hamburgare 90 gram",
+        "Price": 90,
+        "Ingredients": "med pommes",
+        "Category": "Barnmeny"
+      },
+      {
+        "Id": "f698cfc0-0fe9-4fd6-8aa1-ed68a4c4eab9",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Korv",
+        "Price": 90,
+        "Ingredients": "med mos",
+        "Category": "Barnmeny"
+      },
+      {
+        "Id": "5f2f8e6b-cdf0-4097-9fce-3f8acb2958d1",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Pasta Bolognese",
+        "Price": 90,
+        "Ingredients": "",
+        "Category": "Barnmeny"
+      },
+      {
+        "Id": "9da9eb69-99a7-402c-a272-60393efffe94",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Chicken Nuggets",
+        "Price": 90,
+        "Ingredients": "med pommes",
+        "Category": "Barnmeny"
+      },
+      {
+        "Id": "e35d290e-0e31-4a88-9f77-539afdfd3704",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Biffstek",
+        "Price": 209,
+        "Ingredients": "",
+        "Category": "A la carte"
+      },
+      {
+        "Id": "b8084d4f-3194-423b-9075-b9a753915688",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Fläskmedaljonger",
+        "Price": 179,
+        "Ingredients": "",
+        "Category": "A la carte"
+      },
+      {
+        "Id": "05782cd8-cb9f-4ef9-af12-d654e28d56cd",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Fläskschnitzel",
+        "Price": 169,
+        "Ingredients": "",
+        "Category": "A la carte"
+      },
+      {
+        "Id": "a2583d88-f2ec-4c39-b995-e3f30b513c1b",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Kycklingspett",
+        "Price": 164,
+        "Ingredients": "med tzatziki",
+        "Category": "A la carte"
+      },
+      {
+        "Id": "faa687e6-eb95-47f7-b113-e7be524b6271",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Fish and chips",
+        "Price": 164,
+        "Ingredients": "",
+        "Category": "A la carte"
+      },
+      {
+        "Id": "f5554b40-0fe9-4e6c-a76c-a4ead8e67138",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Biffplanka",
+        "Price": 219,
+        "Ingredients": "baconlindad sparris, potatismos, bearnaisesås & rödvinssås",
+        "Category": "A la carte"
+      },
+      {
+        "Id": "ec8f319a-c6a3-443a-9891-c7053c60bf12",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Pommestallrik",
+        "Price": 60,
+        "Ingredients": "",
+        "Category": "A la carte"
+      },
+      {
+        "Id": "d87d911a-db1b-4451-93d3-349e0ea9c1c3",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Kebabtallrik",
+        "Price": 135,
+        "Ingredients": "isbergssallad, tomat, lök, fefferoni, vitlökssås & kebabsås",
+        "Category": "Kebab Rätter"
+      },
+      {
+        "Id": "92744edb-d59c-4ec7-ac95-79b6b589b37c",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Kebabrulle",
+        "Price": 130,
+        "Ingredients": "",
+        "Category": "Kebab Rätter"
+      },
+      {
+        "Id": "f5413466-eb85-4d75-b264-7377dbc634d5",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Kebab med bröd",
+        "Price": 95,
+        "Ingredients": "",
+        "Category": "Kebab Rätter"
+      },
+      {
+        "Id": "895f0fa2-46aa-4c9c-a77c-5469ab0ce5c1",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Gyrostallrik",
+        "Price": 135,
+        "Ingredients": "isbergssallad, tomat, lök, fefferoni, vitlökssås & kebabsås",
+        "Category": "Kebab Rätter"
+      },
+      {
+        "Id": "6b239afe-520f-43ef-9812-fd3842939296",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Gyrosrulle",
+        "Price": 130,
+        "Ingredients": "",
+        "Category": "Kebab Rätter"
+      },
+      {
+        "Id": "1c3966ed-a775-4dca-a00d-cbf66cf6127e",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Gyros med bröd",
+        "Price": 95,
+        "Ingredients": "",
+        "Category": "Kebab Rätter"
+      },
+      {
+        "Id": "a4a5b332-31b8-4c67-9df6-a1025e86da1d",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Shawarma tallrik",
+        "Price": 135,
+        "Ingredients": "kyckling, isberssallad, tomat, lök, fefferoni, vitlökssås & kebabsås",
+        "Category": "Kebab Rätter"
+      },
+      {
+        "Id": "365188ee-8346-4f3b-8b3a-da55bd16aa5c",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Shawarma rulle",
+        "Price": 130,
+        "Ingredients": "",
+        "Category": "Kebab Rätter"
+      },
+      {
+        "Id": "b9cf87fd-5bad-4a77-9062-8b75dc06ef6d",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Shawarma med bröd",
+        "Price": 95,
+        "Ingredients": "",
+        "Category": "Kebab Rätter"
+      },
+      {
+        "Id": "612b50cd-4033-47f4-9c1b-4dfc0057a221",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Vegetarisk Pizza",
+        "Price": 130,
+        "Ingredients": "färska champinjoner, lök, paprika, kronärtskocka, oliver",
+        "Category": "Vegetarisk"
+      },
+      {
+        "Id": "1d5999b5-1482-4d10-92b4-d214cc7afc55",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Vegetarisk Pasta",
+        "Price": 139,
+        "Ingredients": "grönsaker, parmesan, tomatsås, ruccola",
+        "Category": "Vegetarisk"
+      },
+      {
+        "Id": "b414ac52-cc9c-4f95-9090-9affac0c67eb",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Falafeltallrik",
+        "Price": 135,
+        "Ingredients": "falafel, isbergssallad, tomat, lök, fefferoni, vitlökssås & kebabsås",
+        "Category": "Vegetarisk"
+      },
+      {
+        "Id": "118f6a09-604a-4cab-81d4-6fcddd661174",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Falafelrulle",
+        "Price": 130,
+        "Ingredients": "",
+        "Category": "Vegetarisk"
+      },
+      {
+        "Id": "39169bdf-a041-4e6b-b59a-349c0db09957",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Falafel med bröd",
+        "Price": 95,
+        "Ingredients": "",
+        "Category": "Vegetarisk"
+      },
+      {
+        "Id": "9b66a32b-eb6c-4ec4-b220-f37d595abe82",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Grossteo",
+        "Price": 135,
+        "Ingredients": "romansallad, körsbärstomater, gurka, paprika, grillade rödbetor, morätter, majs, chévre (getost), valnötter, honung, avokado, olivolja, ruccola",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "b1f2c523-dd18-499d-a586-f453f12b76dc",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Benevento",
+        "Price": 135,
+        "Ingredients": "romansallad, parmaskinka, gurka, majs, körsbärstomater, morötter, mozzarella ost, pasta, paprika, avokado, honungsmelon, olivolja, ruccola",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "bd2275cd-9a9e-435d-8783-bd9cada906f0",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Viba Valentoa",
+        "Price": 135,
+        "Ingredients": "marinerad kyckling, fetaost, avokado, apelsin, körsbärstomater, gurka, paprika, majs, morötter, ruccola",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "54b4b468-afb6-4705-8438-49d70981d1f9",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "San Lorenzo",
+        "Price": 135,
+        "Ingredients": "räkor, avokado, gurka, paprika, körsbärstomater, majs, morötter, kokt ägg, cachewnötter, kronärtskocka, citron, ruccola",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "69be971d-625c-42c2-a652-8dfa9bda0d79",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Caesar sallad",
+        "Price": 135,
+        "Ingredients": "kyckling, parmesanost, romansallad, körsbärstomater, knaperstekt bacon, caesardressing, frasiga brödkrutonger, ruccola",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "e91bfeed-71fa-4489-9803-e4e7c3dba557",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Torino",
+        "Price": 140,
+        "Ingredients": "fläskfilé, romansallad, paprika, gurka, sesam, fetaost, avokado, körsbärstomater, ruccola",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "36b4ec2f-f83d-44d8-8ece-c9e9141eba19",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Giovanni",
+        "Price": 140,
+        "Ingredients": "biff, romansallad, gurka, paprika, körsbärstomater, ruccola, mozzarellaost",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "b86e4fb0-9a3f-412f-b8be-714db9afdfca",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "San Marino",
+        "Price": 140,
+        "Ingredients": "friterad halloumi, romansallad, honungsmelon, gurka, pasta, körsbärstomater, ruccola",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "83fe1fa3-2a14-4bc7-92e1-04a438e3a0c3",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Kebabsallad",
+        "Price": 135,
+        "Ingredients": "kebabkött, romansallad, lök, gurka, tomat, fefferoni, vitlökssås, kebabsås",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "ccb62369-d99b-4be3-9fc7-286c7a89f3e4",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Ost-skinksallad",
+        "Price": 135,
+        "Ingredients": "ost, skinka, gurka, majs, körsbärstomater, paprika, romansallad, morötter, ruccola",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "fc843758-47d4-4cfa-9e87-b99dd9aad6f2",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Grekisk sallad",
+        "Price": 135,
+        "Ingredients": "fetaost, romansallad, rödlök, körsbärstomater, gurka, svarta oliver, paprika, oljevinäger",
+        "Category": "Italiensk Sallad"
+      },
+      {
+        "Id": "d7aadd60-6c11-4972-bb64-91dc54f06b19",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Lammspett",
+        "Price": 249,
+        "Ingredients": "2 st lammspett med 1 st grönsaksspett",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "5c27e83a-74a0-4fcc-a5e9-4d17d9c295f4",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Nötfärsspett",
+        "Price": 179,
+        "Ingredients": "2 st nötfärsspett med 1 st grönsaksspett",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "a1f1fc61-25cd-45d6-97f6-7c5e00e51eb7",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Kycklingspett",
+        "Price": 169,
+        "Ingredients": "2 st kycklingspett med 1 st grönsaksspett",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "cc2538a4-ace4-4aa1-bea4-87d191f2583d",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Fläskfilespett",
+        "Price": 189,
+        "Ingredients": "2 st fläskfilespett med 1 st grönsaksspett",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "a278cb70-7c1b-4597-b70c-d561f28898b5",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Fläskkarrespett",
+        "Price": 179,
+        "Ingredients": "2 st fläskarrespett med 1 st grönsaksspett",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "5bfb8cc7-7f2d-42ca-aaef-cdbd701ed789",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Grönsaksspett",
+        "Price": 159,
+        "Ingredients": "3 st grönsaksspett",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "8ec8005d-30d9-4059-9755-77b1389db864",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "7 st calamares med tzatziki, klyftpotatis och 1 st grönsaksspett",
+        "Price": 140,
+        "Ingredients": "",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "b1e8e945-e67e-4a11-b27d-9e41d7c00e25",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Tzatiki",
+        "Price": 30,
+        "Ingredients": "Tillbehör",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "24ae3491-c517-467e-a8de-f996f3c98bb7",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Hummus",
+        "Price": 25,
+        "Ingredients": "Tillbehör",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "13707111-cfb6-4c1e-9ca5-a91d0956aa00",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Muhammara",
+        "Price": 25,
+        "Ingredients": "Tillbehör",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "b5973ded-17c0-4746-9e9f-8b08c941dbc9",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Grönpepparsås",
+        "Price": 30,
+        "Ingredients": "Tillbehör",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "1fe413f2-f8c0-4b8f-a014-7c24205f6837",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Rödvinssås",
+        "Price": 30,
+        "Ingredients": "Tillbehör",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "7bf02ba3-d492-4f16-b0b2-e3d6bf870437",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Kantarellsås",
+        "Price": 30,
+        "Ingredients": "Tillbehör",
+        "Category": "Chrille´s Grill"
+      },
+      {
+        "Id": "b53b7154-5e3e-4502-9873-2929ce4075e5",
+        "Cover": "",
+        "Description": "",
+        "Campaigns": [],
+        "Name": "Bearnaisesås",
+        "Price": 30,
+        "Ingredients": "Tillbehör",
+        "Category": "Chrille´s Grill"
+      },
+      {
         "Id": "4ac6f926-8d7f-4f52-bae5-c087f82ccb60",
         "Name": "Den Gode",
         "Description": "",
         "Ingredients": "ost, jalapenos, kyckling",
-        "Category": "Italian pizza",
+        "Category": "Italiensk Pizza",
         "Cover": "/media/Food/3D619E18BAC5535AA5FACC424F34C3BCDCBA09D6273F48B29E8E3A23FA1ED567.jpg",
         "VatRate": null,
         "Price": 122,
@@ -140,7 +1185,7 @@
         "Name": "Bananpizza",
         "Description": "",
         "Ingredients": "ost. skinka, banan",
-        "Category": "Italian pizza",
+        "Category": "Italiensk Pizza",
         "Cover": "/media/Food/DFC4F9B3D5738AFFA00DFD43B35C7ACD5B97957E9D6654F340D5F551D6DADC1E.jpg",
         "VatRate": null,
         "Price": 114,
@@ -155,25 +1200,10 @@
         "Name": "Den Onde",
         "Description": "",
         "Ingredients": "oliver",
-        "Category": "Italian pizza",
+        "Category": "Italiensk Pizza",
         "Cover": "/media/Food/93FF49199593CB38C19959FEECC6D2BA121F154C3CEEB2127F5B816978F0D79C.jpg",
         "VatRate": null,
         "Price": 130,
-        "SalePrice": null,
-        "PreviousLow": null,
-        "SaleDays": 14,
-        "SaleEndsUtc": null,
-        "Campaigns": []
-      },
-      {
-        "Id": "910e4573-a170-41a9-8e23-b351547ea3d6",
-        "Name": "Azteca",
-        "Description": "",
-        "Ingredients": "ost, skinka, tacos\u00E5s",
-        "Category": "Mexicanska Pizzor",
-        "Cover": "/media/Food/E4D6D2202F8D3F7ACC6586EFAA5264EE4ACF2B432B2101B34CC7E5709483295C.jpg",
-        "VatRate": null,
-        "Price": 140,
         "SalePrice": null,
         "PreviousLow": null,
         "SaleDays": 14,
@@ -184,7 +1214,11 @@
     "VatRate": null,
     "DiscordOrdersEnabled": false,
     "StripeEnabled": false,
-    "Currency": "SEK"
+    "Currency": "SEK",
+    "CategoryNotes": {
+      "Barnmeny": "Barnpizza · valfri pizza 15 kr billigare. Kontakta restaurangen för att beställa barnpizza.",
+      "Chrille´s Grill": "Alla spetträtter serveras med Muhammara och Hummus samt en valfri sås. Rätterna serveras med ris, bulgur, pommes eller klyftpotatis"
+    }
   },
   "Projects": [
     {
@@ -271,39 +1305,39 @@
                 "2026-12-28": [
                   {
                     "Name": "Schnitzel med klyftpotatis \u0026 r\u00F6dvinss\u00E5s",
-                    "Price": 111
+                    "Price": 115
                   },
                   {
                     "Name": "Fl\u00E4sknoisette med klyftpotatis \u0026 Bearnaises\u00E5s",
-                    "Price": 111
+                    "Price": 115
                   },
                   {
                     "Name": "Fish and Chips m tzatziki / remoulads\u00E5s",
-                    "Price": 111
+                    "Price": 115
                   },
                   {
                     "Name": "Pasta bolognese",
-                    "Price": 1
+                    "Price": 115
                   },
                   {
                     "Name": "Kycklingspett m klyft och tzatsiki",
-                    "Price": 1
+                    "Price": 115
                   },
                   {
                     "Name": "Kebabtallrik / Gyrostallrik / Shawarmatallrik",
-                    "Price": 1
+                    "Price": 115
                   },
                   {
                     "Name": "Valfri pizza 1-27",
-                    "Price": 1
+                    "Price": 115
                   },
                   {
                     "Name": "Valfri Sallad",
-                    "Price": 1
+                    "Price": 115
                   },
                   {
                     "Name": "150g Hamburgertallrik",
-                    "Price": 1
+                    "Price": 115
                   }
                 ]
               },
@@ -502,7 +1536,7 @@
       ]
     }
   ],
-  "Revision": 28,
+  "Revision": 30,
   "Products": [
     {
       "Id": "66b2349d-6280-47a5-80c6-6aad1565ceda",

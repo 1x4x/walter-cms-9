@@ -149,7 +149,8 @@
         if(draft.VatRate is decimal rate && (rate is <0 or >100 || decimal.Round(rate,2)!=rate)){
             error="Use a VAT rate from 0 to 100 with up to two decimals.";return;
         }
-        if(Kind!=Shop.Products && string.IsNullOrWhiteSpace(draft.Ingredients)){
+        if(Kind!=Shop.Products && string.IsNullOrWhiteSpace(draft.Ingredients) &&
+            !Catalog.Products.Any(p=>p.Id==draft.Id && string.IsNullOrWhiteSpace(p.Ingredients))){
             error="Enter the ingredients for this item.";return;
         }
         var now=DateTime.UtcNow;
