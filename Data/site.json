@@ -1825,7 +1825,9 @@
               "Underline": false,
               "UnderlineColor": null,
               "Font": "Dancing Script",
-              "FontSize": 24
+              "FontSize": 24,
+              "PaddingTop": null,
+              "PaddingBottom": 0
             },
             "Photos": null,
             "ProductIds": null,
@@ -1840,13 +1842,38 @@
           },
           {
             "Format": {
+              "Bold": true,
+              "Italic": false,
+              "Color": null,
+              "Underline": false,
+              "UnderlineColor": null,
+              "Font": "Oswald",
+              "FontSize": 46,
+              "PaddingTop": 1,
+              "PaddingBottom": 1
+            },
+            "Photos": null,
+            "ProductIds": null,
+            "Contact": null,
+            "About": null,
+            "Experience": null,
+            "Hero": null,
+            "Kind": "Heading",
+            "Text": "OM OSS",
+            "Url": "",
+            "Caption": ""
+          },
+          {
+            "Format": {
               "Bold": false,
               "Italic": true,
               "Color": null,
               "Underline": false,
               "UnderlineColor": null,
               "Font": null,
-              "FontSize": null
+              "FontSize": null,
+              "PaddingTop": null,
+              "PaddingBottom": null
             },
             "Photos": null,
             "ProductIds": null,
@@ -1867,7 +1894,9 @@
               "Underline": true,
               "UnderlineColor": "#ff0000",
               "Font": null,
-              "FontSize": null
+              "FontSize": null,
+              "PaddingTop": null,
+              "PaddingBottom": null
             },
             "Photos": null,
             "ProductIds": null,
@@ -2130,7 +2159,7 @@
       ]
     }
   ],
-  "Revision": 47,
+  "Revision": 48,
   "IngredientPrices": [],
   "CategoryNotes": {},
   "Products": [
