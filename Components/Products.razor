@@ -39,7 +39,7 @@
                         }
                     </span>
                 </button>
-                <button class="primary" @onclick:stopPropagation @onclick="()=>Add.InvokeAsync(p)">@(Kind==Shop.Products?"Add to basket":"Add to "+Kind+" basket")</button>
+                <button type="button" class="primary basket-add" aria-label="@AddLabel(p)" title="@AddLabel(p)" @onclick:stopPropagation @onclick="()=>Add.InvokeAsync(p)"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 9H16 M9 2V16"/></svg></button>
             </div>
         }
     </div>
@@ -54,12 +54,13 @@
             <div class="copy">@item.Description</div>
             @if(Kind!=Shop.Products){<IngredientTags Text="@item.Ingredients"/>}
             <footer>@if(Kind==Shop.Products){<span><PriceTag Item="item" Currency="@Catalog.Currency"/></span>}
-            <button class="primary" @onclick="async ()=>{await Dismiss();await Add.InvokeAsync(item);}">@(Kind==Shop.Products?"Add to basket":"Add to "+Kind+" basket")</button></footer>
+            <button type="button" class="primary basket-add" aria-label="@AddLabel(item)" title="@AddLabel(item)" @onclick="async ()=>{await Dismiss();await Add.InvokeAsync(item);}"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 9H16 M9 2V16"/></svg></button></footer>
         </div>
     }
 </dialog>
 @code {
     [Parameter,EditorRequired] public Shop Kind {get;set;}
+    string AddLabel(Product product)=>$"Add {product.Name} to {Kind switch { Shop.Products=>"product", Shop.Food=>"food", _=>"catering" }} basket";
     Catalog Catalog=>Site.For(Kind);
     ElementReference dialog;
     bool opening;

@@ -2,6 +2,7 @@
 <div class="veil"><article role="dialog" aria-label="Manage @Kind.CatalogTitle()">
 <section><h2>@(draft==null?"Manage "+Kind.CatalogTitle():(existing?"Edit ":"Add ")+Kind.Label()+" item")</h2><div class="push"></div><button @onclick="Closed" disabled="@busy" aria-label="Close">✕</button></section>
 @if(draft is null){
+    @if(Kind==Shop.Food){<IngredientEditor Catalog="Catalog" Changed="Changed"/>}
     <label>Shop currency</label>
     <select @bind="Catalog.Currency" @bind:after="Notify">
         @foreach(var code in new[]{"SEK","EUR","USD","GBP","NOK","DKK"}){<option>@(code)</option>}

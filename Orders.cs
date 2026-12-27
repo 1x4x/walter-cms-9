@@ -56,6 +56,16 @@ public sealed record DeliveryAddress
 }
 public record OrderLine(Guid Id,string Name,decimal Price,int Quantity,string? Ingredients=null,decimal? VatRate=null)
 {
+    public string? Note {get;init;}
+    public string? Changes {get;init;}
+    public static List<OrderLine> Build(Product product,int qty,Catalog catalog,Shop shop,DateTimeOffset now,List<FoodChoice>? choices){
+        var line=From(product,qty,catalog,shop,now);
+        if(shop!=Shop.Food || choices==null)return [line];
+        if(choices.Count!=qty || choices.Any(c=>c==null || !c.Valid(product,catalog)))
+            throw new InvalidOperationException("Ingredient options changed. Reload and review your food basket.");
+        return choices.Select(c=>c.Customize(line,catalog)).GroupBy(l=>l)
+            .Select(g=>g.Key with {Quantity=g.Count()}).ToList();
+    }
     public decimal? RegularPrice {get;init;}
     public static OrderLine From(Product p,int qty,Catalog catalog,Shop shop,DateTimeOffset now)=>
         new(p.Id,p.Name,p.PriceAt(now),qty,shop==Shop.Products?null:p.Ingredients,p.VatRate??catalog.EffectiveVat(shop)){RegularPrice=p.Price};
@@ -121,7 +131,7 @@ public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguratio
     public bool TestMode=>Secret.StartsWith("sk_test_");
     SessionService Sessions=>new(new Stripe.StripeClient(Secret));
 
-    public async Task<Purchase> Place(Shop shop,Guid id,Catalog displayed,Dictionary<Guid,int> basket,DeliveryAddress address,string path,DateTimeOffset quotedAt){
+    public async Task<Purchase> Place(Shop shop,Guid id,Catalog displayed,Dictionary<Guid,int> basket,DeliveryAddress address,string path,DateTimeOffset quotedAt,Dictionary<Guid,List<FoodChoice>>? choices=null){
         if(!address.Valid || basket.Count is 0 or >100 || basket.Values.Any(q=>q is <1 or >99))
             throw new InvalidOperationException("Check your address, email and product quantities.");
         var saved=store.Read();
@@ -135,13 +145,19 @@ public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguratio
             var product=site.Products.Find(p=>p.Id==key);
             if(product==null || !product.Matches(displayed.Products.Find(p=>p.Id==key)) || product.Price<=0)
                 throw new InvalidOperationException(changed);
-            var line=OrderLine.From(product,qty,site,shop,now);
-            if(line.Price!=product.PriceAt(quotedAt))
+            var selections=choices?.GetValueOrDefault(key);
+            var priced=OrderLine.Build(product,qty,site,shop,now,selections);
+            if(!priced.SequenceEqual(OrderLine.Build(product,qty,displayed,shop,now,selections)))
+                throw new InvalidOperationException(changed);
+            if(priced.Any(l=>l.Price<=0))throw new InvalidOperationException("Ingredient credits must be less than the dish price.");
+            var line=priced[0];
+            if(product.PriceAt(now)!=product.PriceAt(quotedAt))
                 throw new InvalidOperationException("A campaign price changed. Review the updated total before checking out again.");
             if(line.VatRate is <0 or >100 || line.VatRate!=(product.VatRate??displayed.EffectiveVat(shop)))
                 throw new InvalidOperationException(changed);
-            lines.Add(line);
+            lines.AddRange(priced);
         }
+        if(lines.Count>100)throw new InvalidOperationException("Limit your order to 100 different items or variations.");
         var order=new Purchase(id,DateTimeOffset.UtcNow,address with {},lines,site.Currency,site.StripeEnabled?"Pending":"Manual"){Shop=shop,TestPayment=site.StripeEnabled && TestMode};
         if(site.StripeEnabled && (!Ready || order.Total>999999.99m))
             throw new InvalidOperationException("Online payment is unavailable for this order. Please contact the shop.");

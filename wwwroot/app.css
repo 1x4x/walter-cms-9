@@ -124,6 +124,10 @@ article.wide{width:min(820px,96vw)}
 .banner-preview{width:100%;height:145px;object-fit:cover;border-radius:9px}
 .gallery{gap:12px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));max-height:270px;overflow:auto}
 .gallery button{padding:4px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;text-align:left}
+.gallery-tile{position:relative;min-width:0}
+.gallery-tile>button[aria-pressed]{width:100%}
+.gallery .gallery-remove{position:absolute;top:8px;right:8px;display:grid;grid-template-columns:1fr;place-items:center;width:28px;height:28px;padding:0;border-radius:50%;background:#15171ded;color:white;border:1px solid #ffffff80;font-size:21px;line-height:1}
+.gallery .gallery-remove:hover,.gallery .gallery-remove:focus-visible{background:#b42336}
 .gallery button[aria-pressed=true]{border-color:var(--highlight);background:color-mix(in srgb,var(--accent) 15%,#17191f);color:var(--highlight)}
 .gallery img{grid-column:1/-1;width:100%;height:83px;object-fit:cover;border-radius:5px}
 .gallery span{padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
@@ -173,7 +177,9 @@ body:has(.project-dialog[open]){overflow:hidden}
 .order summary{cursor:pointer;font-size:16px;line-height:1.75}
 .order p{margin:12px 0}
 .product-details{display:block;text-align:left;background:none;border:0;padding:0;flex:1}
-.product .primary{margin:0 16px 16px}
+.primary.basket-add{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border-radius:50%}
+.primary.basket-add>svg{width:15px;height:15px;margin:0;align-self:center;color:inherit;stroke-width:2}
+.product .basket-add{align-self:flex-end;margin:0 16px 16px}
 .product img{display:block}
 .basket-open{color:inherit;border:1px solid currentColor;padding:7px 12px}
 .basket-line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:10px;border-bottom:1px solid var(--border);padding:15px 0;overflow-wrap:anywhere}
@@ -311,3 +317,14 @@ body:has(.photo-viewer[open]){overflow:hidden}
 .lunch-days span:first-child{text-transform:capitalize}
 .lunch-days span:nth-child(2){font-weight:700;font-size:18px}
 .lunch-days span:nth-child(3){font-size:12px}
+
+.food-custom{grid-column:1/-1;min-width:0}
+.food-options{margin:10px 0;padding:12px;border:1px solid var(--border);border-radius:10px;background:#17191f}
+.food-options summary{color:var(--highlight);cursor:pointer;font-weight:600}
+.food-options label{display:block;margin:14px 0 6px}
+.food-options textarea{min-height:64px;resize:vertical;margin:6px 0 0}
+.food-picks,.ingredient-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.food-picks button,.ingredient-row button{font-size:14px;padding:8px 10px;overflow-wrap:anywhere}
+.food-picks button[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:transparent}
+.food-changes,.food-note{font-size:14px;line-height:1.55;margin-top:6px;overflow-wrap:anywhere}
+.food-note{border-left:3px solid var(--highlight);padding:4px 10px;white-space:pre-wrap}

@@ -35,7 +35,11 @@
             <InputFile id="logo-upload" @key="image" OnChange="Upload" disabled="@busy" accept="image/jpeg,image/png,image/webp"/>
             <label>Logo library</label>
             @if(!Choices.Any()){<p>No uploads yet. Upload an image above to start this library.</p>}
-            <ImageGallery Images="Choices" Selected="@image" SelectedChanged="SetImage" Disabled="busy"/>
+            <ImageGallery Images="Choices" Selected="@image" SelectedChanged="SetImage" Disabled="busy" Remove="RemoveUpload"/>
+            @if(removed.Count>0)
+            {
+                <p role="status">Logos marked for removal: @removed.Count. Save changes on the page to finish. Cancel to undo.</p>
+            }
             @if (image.Length>0)
             {
                 <label for="logo-alt">Alternative text for an image-only logo</label>
@@ -50,8 +54,8 @@
                 @if (exists){<button class="remove-logo" @onclick="()=>confirm=true">Delete logo</button>}
                 <div class="push"></div>
                 <button @onclick="Close">Cancel</button>
-                <button class="primary" disabled="@(busy || Empty || broken || !ValidImage || error!="")" @onclick="Apply">
-                    @(exists ? "Update logo" : "Create logo")
+                <button class="primary" disabled="@(busy || (Empty && removed.Count==0) || broken || !ValidImage || error!="")" @onclick="Apply">
+                    @(Empty ? "Apply removals" : exists ? "Update logo" : "Create logo")
                 </button>
             </footer>
         }
@@ -66,9 +70,17 @@
     bool exists, confirm, busy, broken;
     bool Empty => string.IsNullOrWhiteSpace(name) && image=="";
     ImageAsset? pending;
-    IEnumerable<ImageAsset> Choices=>pending==null ? Site.Images(ImageFolder.Logos) : Site.Images(ImageFolder.Logos).Prepend(pending);
+    readonly HashSet<string> removed=[];
+    IEnumerable<ImageAsset> SavedLogos=>Site.Images(ImageFolder.Logos).Where(a=>!removed.Contains(a.Id));
+    IEnumerable<ImageAsset> Choices=>pending==null ? SavedLogos : SavedLogos.Prepend(pending);
+    void RemoveUpload(ImageAsset asset)
+    {
+        if(asset==pending)pending=null;
+        else removed.Add(asset.Id);
+        if(image==asset.Id)SetImage("");
+    }
     string PreviewSource=>pending!=null && image==pending.Id ? pending.Source : Site.ImageSource(image);
-    bool LibraryImage=>image=="pending" || Site.Images(ImageFolder.Logos).Any(a=>a.Id==image);
+    bool LibraryImage=>image=="pending" || SavedLogos.Any(a=>a.Id==image);
     bool ValidImage => image=="" || LibraryImage ||
         (image.StartsWith('/') && !image.StartsWith("//") && !image.Contains('\\')) ||
         (Uri.TryCreate(image,UriKind.Absolute,out var uri) && uri.Scheme=="https");
@@ -100,6 +112,7 @@
     void SelectUpload(string source,string filename)
     {
         var existing=Site.Images(ImageFolder.Logos).FirstOrDefault(a=>a.Source==source);
+        if(existing!=null)removed.Remove(existing.Id);
         pending=existing==null ? new ImageAsset("pending",filename,source) : null;
         SetImage(existing?.Id ?? "pending");
     }
@@ -127,6 +140,7 @@
 
     async Task Apply()
     {
+        Site.Library.RemoveAll(a=>a.Folder==ImageFolder.Logos && removed.Contains(a.Id) && a.Id!=image);
         Site.Logo=name.Trim();
         Site.Image=pending!=null && image==pending.Id
             ? Site.Remember(ImageFolder.Logos,pending.Source,pending.Name) : image;

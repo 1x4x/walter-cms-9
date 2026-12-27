@@ -1,0 +1,49 @@
+<details class="food-options">
+    <summary>Ingredient prices (@Catalog.IngredientPrices.Count)</summary>
+    <p>Set the charge for one extra portion and the credit for leaving it out. Prices include VAT. Saved extras are available on all dishes. Unlisted ingredients can be removed for free.</p>
+    <form @onsubmit="Save" @onsubmit:preventDefault>
+        <label for="ingredient-name">Ingredient</label>
+        <input id="ingredient-name" list="food-names" placeholder="Choose or enter a name" required maxlength="120" @bind="name" @bind:after="Load"/>
+        <datalist id="food-names">
+            @foreach(var n in Names){<option value="@n"></option>}
+        </datalist>
+        <div class="hero-fields">
+            <label>Add (+@Catalog.Currency)<input type="number" step="0.01" min="0" max="9999" required @bind="charge"/></label>
+            <label>Remove (−@Catalog.Currency)<input type="number" step="0.01" min="0" max="9999" required @bind="credit"/></label>
+        </div>
+        @if(error!=""){<p role="alert" class="danger">@error</p>}
+        <button type="submit" class="primary">Apply ingredient price</button>
+    </form>
+    @foreach(var row in Catalog.IngredientPrices.OrderBy(p=>p.Name)){
+        <div class="ingredient-row">
+            <button @onclick="()=>Edit(row)">@row.Name · +@row.Add.ToString("0.##") / −@row.Remove.ToString("0.##")</button>
+            <button aria-label="Delete price for @row.Name" @onclick="()=>Delete(row)">Delete</button>
+        </div>
+    }
+</details>
+@code {
+    [Parameter,EditorRequired] public Catalog Catalog {get;set;}=default!;
+    [Parameter] public EventCallback Changed {get;set;}
+    string name="",error="";
+    decimal charge,credit;
+    IEnumerable<string> Names=>Catalog.Products.SelectMany(p=>FoodChoice.Names(p.Ingredients))
+        .Concat(Catalog.IngredientPrices.Select(p=>p.Name)).Distinct(StringComparer.OrdinalIgnoreCase).Order();
+    IngredientPrice? Current=>Catalog.IngredientPrices.Find(p=>p.Name.Equals(name.Trim(),StringComparison.OrdinalIgnoreCase));
+    void Load(){charge=Current?.Add??0;credit=Current?.Remove??0;error="";}
+    void Edit(IngredientPrice row){name=row.Name;Load();}
+    async Task Delete(IngredientPrice row){
+        Catalog.IngredientPrices.Remove(row);
+        name="";Load();await Changed.InvokeAsync();
+    }
+    async Task Save(){
+        name=name.Trim();
+        if(name.Length is 0 or >120 || name.IndexOfAny([',',';','\r','\n'])>=0 ||
+            new[]{charge,credit}.Any(n=>n<0 || n>9999 || decimal.Round(n,2)!=n)){
+            error="Enter one ingredient and non-negative prices with up to two decimals.";return;
+        }
+        var previous=Current;
+        if(previous!=null)Catalog.IngredientPrices.Remove(previous);
+        Catalog.IngredientPrices.Add(new(previous?.Name??name,charge,credit));
+        name="";Load();await Changed.InvokeAsync();
+    }
+}

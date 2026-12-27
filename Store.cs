@@ -113,7 +113,7 @@ public class Store(IWebHostEnvironment env,ILogger<Store> envLogger)
                 File.WriteAllText(file+".tmp",JsonSerializer.Serialize(site,new JsonSerializerOptions{WriteIndented=true}));
                 File.Move(file+".tmp",file,true);
             }catch{site.Revision--;throw;}
-            foreach(var asset in previous.Library.Where(a=>a.Folder is ImageFolder.Banners or ImageFolder.Content)){
+            foreach(var asset in previous.Library.Where(a=>a.Folder is ImageFolder.Logos or ImageFolder.Banners or ImageFolder.Content)){
                 if(site.Library.Any(a=>a.Id==asset.Id))continue;
                 var name=Path.GetFileName(ImageFolders.Create(asset.Folder!.Value,asset.Source,asset.Name).Id);
                 try{File.Delete(Path.Combine(ImageRoot,asset.Folder.Value.ToString(),name));}

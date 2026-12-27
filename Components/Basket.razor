@@ -12,9 +12,10 @@
     <p>Your basket is empty.</p>
 }else{
     var now=DateTimeOffset.UtcNow;
-    var lines=Items.Select(p=>OrderLine.From(p,cart.Quantities[p.Id],Catalog,Kind,now)).ToList();
+    var lines=Items.SelectMany(p=>OrderLine.Build(p,cart.Quantities[p.Id],Catalog,Kind,now,cart.Choices.GetValueOrDefault(p.Id))).ToList();
     @foreach(var item in Items){
         var qty=cart.Quantities[item.Id];
+        var portions=lines.Where(l=>l.Id==item.Id).ToList();
         var cover=Site.ImageSource(item.Cover);
         <div class="basket-line" @key="item.Id">
             <div class="basket-thumb" aria-hidden="true">
@@ -26,8 +27,8 @@
             </div>
             <div class="basket-item">
                 @item.Name<br/>
-                @if(Kind!=Shop.Products){<IngredientTags Text="@item.Ingredients"/>}
-                <small>@qty × <PriceTag Item="item" Currency="@Catalog.Currency" PriceChanged="Reprice"/></small>
+                @if(Kind==Shop.Catering || Kind==Shop.Food && portions.All(l=>l.Changes==null)){<IngredientTags Text="@item.Ingredients"/>}
+                <small>@(portions.Any(l=>l.Changes!=null)?"Base price":qty+" ×") <PriceTag Item="item" Currency="@Catalog.Currency" PriceChanged="Reprice"/></small>
             </div>
             @if(!checkout){
                 <div class="qty">
@@ -37,7 +38,24 @@
                     <button aria-label="Remove item" @onclick="()=>Change(item,-qty)">×</button>
                 </div>
             }
-            <span>@Money(qty*item.PriceAt(now))</span>
+            <span>@Money(portions.Sum(l=>l.Quantity*l.Price))</span>
+            @if(Kind==Shop.Food){
+                <div class="food-custom">
+                    @if(portions.Any(l=>l.Changes!=null || l.Note!=null)){
+                        @foreach(var portion in portions){
+                            <div class="food-changes">
+                                <strong>@portion.Quantity × @Money(portion.Price)</strong>
+                                @(portion.Changes??"Standard")
+                                @if(portion.Note!=null){<div class="food-note">@portion.Note</div>}
+                            </div>
+                        }
+                    }
+                    @if(!checkout){
+                        <FoodOptions Item="item" Catalog="Catalog" Choices="cart.Choices[item.Id]" Changed="Edited"/>
+                    }
+                    @if(portions.Any(l=>l.Price<=0)){<p role="alert" class="danger">Removal credits must be less than the dish price. Restore an ingredient to continue.</p>}
+                </div>
+            }
         </div>
     }
     <PriceSummary Lines="lines" Currency="@Catalog.Currency"/>
@@ -59,7 +77,7 @@
             </fieldset>
         </form>
     }else{
-        <footer><button @onclick="Close">Continue shopping</button><button class="primary" @onclick="()=>{quotedAt=now;checkout=true;error=string.Empty;}">Checkout</button></footer>
+        <footer><button @onclick="Close">Continue shopping</button><button class="primary" disabled="@lines.Any(l=>l.Price<=0)" @onclick="()=>{quotedAt=now;checkout=true;error=string.Empty;}">Checkout</button></footer>
     }
 }
 @if(error!=""){<p role="alert" class="danger">@error</p>}
@@ -74,6 +92,7 @@
     [Parameter] public EventCallback<int> CountChanged {get;set;}
     public sealed class Cart{
         public Guid Id {get;set;}=Guid.NewGuid();
+        public Dictionary<Guid,List<FoodChoice>> Choices {get;set;}=[];
         public Dictionary<Guid,int> Quantities {get;set;}=[];
     }
     readonly HashSet<string> failedImages=[];
@@ -89,6 +108,20 @@
             var json=await JS.InvokeAsync<string?>("sessionStorage.getItem",Kind.BasketKey());
             if(json!=null)cart=System.Text.Json.JsonSerializer.Deserialize<Cart>(json)??new();
             cart.Quantities=Items.Where(p=>cart.Quantities[p.Id]<=99).ToDictionary(p=>p.Id,p=>cart.Quantities[p.Id]);
+            if(Kind==Shop.Food){
+                cart.Choices??=[];
+                foreach(var item in Items){
+                    var choices=cart.Choices.GetValueOrDefault(item.Id);
+                    if(choices==null || choices.Count!=cart.Quantities[item.Id] || choices.Any(c=>c==null || !c.Valid(item,Catalog))){
+                        if(choices!=null)resetOptions=true;
+                        cart.Choices[item.Id]=Enumerable.Range(0,cart.Quantities[item.Id]).Select(i=>{
+                            var old=choices?.ElementAtOrDefault(i);
+                            if(old!=null && old.Valid(item,Catalog))return old;
+                            return new FoodChoice{Note=old?.Note is {Length:<=500} note ? note : ""};
+                        }).ToList();
+                    }
+                }
+            }else cart.Choices.Clear();
         }catch(Exception ex) when(ex is JSException or System.Text.Json.JsonException or NullReferenceException){cart=new();}
         await CountChanged.InvokeAsync(cart.Quantities.Values.Sum());
         if(Nav.Uri.Contains("?cancelled="+cart.Id)){
@@ -102,7 +135,12 @@
         }
         await CountChanged.InvokeAsync(cart.Quantities.Values.Sum());
     }
-    public void Show(){open=true;checkout=false;number=error="";StateHasChanged();}
+    bool resetOptions;
+    public void Show(){
+        open=true;checkout=false;number="";
+        error=resetOptions?"Some ingredient options changed. Review your selections and notes before checkout.":"";
+        StateHasChanged();
+    }
     void Close(){open=false;error=number="";}
     public async Task Add(Product product){if(busy)return;Show();await Change(product,1);}
     DateTimeOffset quotedAt;
@@ -122,16 +160,29 @@
         int qty=cart.Quantities.GetValueOrDefault(p.Id)+delta;
         if(qty>99){error="Maximum 99 per product.";return;}
         if(qty<=0)cart.Quantities.Remove(p.Id);else cart.Quantities[p.Id]=qty;
-        cart.Id=Guid.NewGuid();error="";await Persist();
+        if(Kind==Shop.Food){
+            if(qty<=0)cart.Choices.Remove(p.Id);
+            else{
+                if(!cart.Choices.TryGetValue(p.Id,out var options))cart.Choices[p.Id]=options=[];
+                while(options.Count<qty)options.Add(new FoodChoice());
+                if(options.Count>qty)options.RemoveRange(qty,options.Count-qty);
+            }
+        }
+        await Edited();
+    }
+    async Task Edited(){
+        cart.Id=Guid.NewGuid();
+        if(!resetOptions)error="";
+        await Persist();
     }
     async Task Submit(){
         if(busy)return;
         if(Preview){error="Preview only. No order was placed.";return;}
         busy=true;error="";
         try{
-            var order=await Orders.Place(Kind,cart.Id,Catalog,cart.Quantities,address,new Uri(Nav.Uri).AbsolutePath,quotedAt);
+            var order=await Orders.Place(Kind,cart.Id,Catalog,cart.Quantities,address,new Uri(Nav.Uri).AbsolutePath,quotedAt,cart.Choices);
             if(order.Payment=="Pending"){Nav.NavigateTo(order.CheckoutUrl,true);return;}
-            number=order.Number;cart=new();address=new();await Persist();
+            number=order.Number;resetOptions=false;cart=new();address=new();await Persist();
         }
         catch(InvalidOperationException ex){checkout=false;error=ex.Message;}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or Stripe.StripeException or HttpRequestException or TaskCanceledException){
