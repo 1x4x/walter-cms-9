@@ -1,0 +1,34 @@
+<details class="food-options">
+    <summary>Pizza sizes &amp; custom pizza</summary>
+    <p>Prices in @Catalog.Currency include VAT. Leave a field blank to disable that option. Standard pizzas keep their menu price.</p>
+    <form @onsubmit="Save" @onsubmit:preventDefault>
+        <label>Custom pizza base price
+            <input type="number" step="0.01" min="0.01" max="99999" @bind="basePrice"/>
+        </label>
+        <div class="hero-fields">
+            <label>Family pizza surcharge (+)
+                <input type="number" step="0.01" min="0" max="99999" @bind="extra"/>
+            </label>
+            <label>Children’s pizza discount (−)
+                <input type="number" step="0.01" min="0" max="99999" @bind="discount"/>
+            </label>
+        </div>
+        <p>Use Ingredient prices below to set each topping’s cost. Edit a food item to turn pizza sizes on or off.</p>
+        <button type="submit" class="primary">Apply pizza prices</button>
+        @if(Catalog.Pizza!=Draft){<small> Apply before closing.</small>}
+    </form>
+</details>
+@code {
+    [Parameter,EditorRequired] public Catalog Catalog {get;set;}=default!;
+    [Parameter] public EventCallback Changed {get;set;}
+    decimal? basePrice,extra,discount;
+    PizzaPricing Draft=>new(basePrice,extra,discount);
+    protected override void OnInitialized(){
+        (basePrice,extra,discount)=Catalog.Pizza;
+    }
+    async Task Save(){
+        if(basePrice is <=0 || new[]{basePrice,extra,discount}.Any(x=>x is decimal v && (v<0 || v>99999 || decimal.Round(v,2)!=v)))return;
+        Catalog.Pizza=Draft;
+        await Changed.InvokeAsync();
+    }
+}

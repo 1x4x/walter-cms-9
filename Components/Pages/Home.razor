@@ -95,7 +95,7 @@
 @if(!Editing){
     @foreach(var shop in Shops.All){
         var state=baskets[shop];
-        @if(site.For(shop).Products.Count>0 || state.Count>0){
+        @if(state.Count>0 || site.BasketProducts(shop).Any()){
             <button class="basket-open" @onclick="()=>state.Component?.Show()">@Icon(shop.Icon()) @shop.Label() Basket (@state.Count)</button>
         }
     }
@@ -231,7 +231,7 @@ var idx=links.IndexOf(entry);
         <label for="part-font">Font</label>
         <select id="part-font" @bind="SelectedFont">
             <option value="">Site default</option>
-            @foreach(var group in TextFormat.Fonts.GroupBy(f=>f.Key is "Dancing Script" or "Oswald" or "Montserrat" or "Playfair Display" or "Inter" ? "Google Fonts" : "System fonts")){
+            @foreach(var group in TextFormat.Fonts.GroupBy(f=>f.Key is "Dancing Script" or "Open Sans" or "Oswald" or "Montserrat" or "Playfair Display" or "Inter" ? "Google Fonts" : "System fonts")){
                 <optgroup label="@group.Key">
                     @foreach(var font in group){
                         <option value="@font.Key" style="font-family:@font.Value">@font.Key</option>
@@ -302,7 +302,7 @@ var idx=links.IndexOf(entry);
                 @if(modal=="Banner"){
                     <button disabled="@uploading" @onclick='()=>ChooseImage("")'>Remove picture</button>
                 }
-                @if(Gallery.FirstOrDefault(a=>a.Id==url) is {} upload){
+                @if(modal=="Image" && Gallery.FirstOrDefault(a=>a.Id==url) is {} upload){
                     @if(OtherUsage(upload.Id) is string usage){
                         <p>Also used by @usage. Replace it there before deleting from the library.</p>
                     }else if(confirmImage==upload){
@@ -327,13 +327,29 @@ var idx=links.IndexOf(entry);
     </div>
     <label>@modal library</label>
     <p>Only @CurrentFolder uploads appear here. Select an upload to manage it. Apply and save changes to keep uploads and deletions.</p>
-    <ImageGallery Images="Gallery" Selected="@url" SelectedChanged="ChooseImage" Disabled="uploading"/>
+    <ImageGallery Images="Gallery" Selected="@url" SelectedChanged="ChooseImage" Disabled="uploading"
+        Remove='@(modal=="Banner" ? EventCallback.Factory.Create<ImageAsset>(this,RequestBannerDeletion) : default)'/>
+    @if(modal=="Banner" && confirmImage is {} banner){
+        <div role="alert">
+            @if(OtherUsage(banner.Id) is string usedBy){
+                <p>“@banner.Name” is used by @usedBy. Replace it there before deleting it.</p>
+                <button @onclick="()=>confirmImage=null">OK</button>
+            }else{
+                <p>Delete “@banner.Name” from the banner library? @(banner.Id==url?"This will also clear the selected picture.":"")</p>
+                <button @onclick="()=>confirmImage=null">Keep image</button>
+                <button class="danger" disabled="@uploading" @onclick="()=>DeleteImage(banner)">Confirm deletion</button>
+            }
+        </div>
+    }
+    @if(modal=="Banner" && removedImages.Count>0){
+        <p role="status">Marked for deletion: @removedImages.Count. Apply and save changes to finish, or cancel to undo.</p>
+    }
 }
 @if(modal=="Button"){@Destination()}
 
 }
 @if(error!=""){<p class="danger">@error</p>}
-<footer><button @onclick="Close">Cancel</button><button class="primary" disabled="@uploading" @onclick="Apply">@(modal=="New page"?"Create page":modal=="Delete page?"?"Delete":"Apply")</button></footer>
+<footer><button @onclick="Close">Cancel</button><button class="primary" disabled="@(uploading || (modal=="Banner" && confirmImage!=null))" @onclick="Apply">@(modal=="New page"?"Create page":modal=="Delete page?"?"Delete":"Apply")</button></footer>
 </article></div>
 }
 </div>
@@ -360,6 +376,9 @@ case "About":<PortfolioAbout Content="@(item.About??new AboutContent())"/>break;
 case "Experience":<ExperienceTimeline Content="@(item.Experience??new ExperienceContent())"/>break;
 case "Home":<PortfolioHome Content="@(item.Hero??new HeroContent())" Site="site" Page="page" Editing="Editing" Preview="preview" Follow="Follow"/>break;
 case "Banner":<div class="banner" style="@BannerStyle(item)">@if(item.Url!=""){<img draggable="false" src="@site.ImageSource(item.Url)" alt=""/>}<h1>@item.Text</h1><div>@item.Caption</div></div>break;
+case PizzaPricing.Part:
+    <ComposePizza Catalog="site.For(Shop.Food)" Editing="Editing" Manage="()=>managing=Shop.Food" Add="AddPizza"/>
+    break;
 case "Products":case "Catering":case "Food":
     var kind=Enum.Parse<Shop>(item.Kind);
     <Products Kind="kind" Site="site" Part="item" Configure="()=>Edit(item,col)" Editing="Editing" Manage="()=>managing=kind" Add="p=>AddProduct(kind,p)"/>

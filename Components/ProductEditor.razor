@@ -2,7 +2,7 @@
 <div class="veil"><article role="dialog" aria-label="Manage @Kind.CatalogTitle()">
 <section><h2>@(draft==null?"Manage "+Kind.CatalogTitle():(existing?"Edit ":"Add ")+Kind.Label()+" item")</h2><div class="push"></div><button @onclick="Closed" disabled="@busy" aria-label="Close">✕</button></section>
 @if(draft is null){
-    @if(Kind==Shop.Food){<IngredientEditor Catalog="Catalog" Changed="Changed"/>}
+    @if(Kind==Shop.Food){<PizzaEditor Catalog="Catalog" Changed="Changed"/><IngredientEditor Catalog="Catalog" Changed="Changed"/>}
     <label>Shop currency</label>
     <select @bind="Catalog.Currency" @bind:after="Notify">
         @foreach(var code in new[]{"SEK","EUR","USD","GBP","NOK","DKK"}){<option>@(code)</option>}
@@ -70,6 +70,9 @@
     <label for="vat-item">VAT rate (%) · included in price</label>
     <input id="vat-item" type="number" min="0" max="100" step="0.01" placeholder="Use shop default (@Rate(Catalog.EffectiveVat(Kind))%)" @bind="draft.VatRate"/>
     <label for="category">Category</label><input id="category" @bind="draft.Category"/>
+    @if(Kind==Shop.Food){
+        <label class="hero-color"><input type="checkbox" checked="@draft.OffersSizes()" @onchange="e=>draft.PizzaSizes=e.Value is true"/> Offer pizza sizes</label>
+    }
     <label for="description">Description</label><textarea id="description" @bind="draft.Description"></textarea>
     @if(Kind!=Shop.Products){
         <label for="ingredients">Ingredients</label>

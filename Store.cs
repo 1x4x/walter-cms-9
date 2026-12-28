@@ -23,6 +23,7 @@ public sealed record TextFormat(bool Bold=false,bool Italic=false,string? Color=
     }
     public static IReadOnlyDictionary<string,string> Fonts {get;}=new Dictionary<string,string>{
         ["Dancing Script"]="'Dancing Script', cursive",
+        ["Open Sans"]="'Open Sans', sans-serif",
         ["Oswald"]="Oswald, sans-serif",
         ["Montserrat"]="Montserrat, sans-serif",
         ["Playfair Display"]="'Playfair Display', serif",

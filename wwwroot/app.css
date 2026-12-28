@@ -168,6 +168,8 @@ body:has(.project-dialog[open]){overflow:hidden}
 .project-filters button{border-radius:24px;padding:7px 14px;font-size:13px;max-width:100%;overflow-wrap:anywhere}
 .project-filters button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600}
 @font-face{font-family:'Dancing Script';src:url('/fonts/DancingScript/DancingScript.ttf') format('truetype');font-weight:400 700;font-display:swap}
+@font-face{font-family:'Open Sans';src:url('/fonts/OpenSans/OpenSans.ttf') format('truetype');font-style:normal;font-weight:300 800;font-display:swap}
+@font-face{font-family:'Open Sans';src:url('/fonts/OpenSans/OpenSans-Italic.ttf') format('truetype');font-style:italic;font-weight:300 800;font-display:swap}
 @font-face{font-family:Oswald;src:url('/fonts/Oswald/Oswald.ttf') format('truetype');font-weight:200 700;font-display:swap}
 @font-face{font-family:Montserrat;src:url('/fonts/Montserrat/Montserrat.ttf') format('truetype');font-weight:100 900;font-display:swap}
 @font-face{font-family:'Playfair Display';src:url('/fonts/PlayfairDisplay/PlayfairDisplay.ttf') format('truetype');font-weight:400 900;font-display:swap}
@@ -347,3 +349,11 @@ body:has(.photo-viewer[open]){overflow:hidden}
 .text-format button{padding:7px 10px}
 .text-format button[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:transparent}
 .text-format label,.text-format input[type=color]{margin:0}
+
+.pizza-panel{padding:clamp(16px,3cqw,30px);background:#20232b;border:1px solid var(--border);border-radius:16px}
+.pizza-panel label{display:block;margin:18px 0 8px;font-weight:600}
+.pizza-panel>label:first-child{margin-top:0}
+.pizza-panel input{margin-top:8px}
+.pizza-panel footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid var(--border);padding-top:18px;margin-top:22px}
+.pizza-panel footer strong{font-size:22px}
+.pizza-panel .food-picks button{padding:10px 14px;border-radius:20px}

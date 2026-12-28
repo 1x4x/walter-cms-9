@@ -17,6 +17,7 @@ public partial class Home{
         salesOpen=false;
         status="Campaign ready · Save changes to publish";
     }
+    async Task<bool> AddPizza(FoodChoice choice)=>!Editing && baskets[Shop.Food].Component is {} basket && await basket.AddPizza(choice);
     async Task AddProduct(Shop shop,Product item){
         if(Editing)managing=shop;
         else if(baskets[shop].Component is {} basket)await basket.Add(item);
@@ -72,7 +73,7 @@ public partial class Home{
     HeroContent hero=new();
     Block? picked,editing;
     static readonly string[] Colors=["Text","Background","Border"],Layouts=["Small / Big","Big / Small","Three equal","One column"];
-    static readonly (string,string)[] Parts=[("Home","house"),("About","user"),("Experience","briefcase"),("Contact","envelope"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Products","shopping-bag"),("Catering","utensils"),("Food","pizza"),("Dagens Lunch","utensils"),("Table","table"),("Image","image"),("Gallery","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
+    static readonly (string,string)[] Parts=[("Home","house"),("About","user"),("Experience","briefcase"),("Contact","envelope"),("Heading","heading"),("Text","align-left"),("Projects","projects"),("Products","shopping-bag"),("Catering","utensils"),("Food","pizza"),(PizzaPricing.Part,"pizza"),("Dagens Lunch","utensils"),("Table","table"),("Image","image"),("Gallery","image"),("Button","square-mouse-pointer"),("Banner","panel-top"),("Quote","quote"),("Divider","minus"),("Spacer","move-horizontal")];
     protected override void OnParametersSet(){
         site=Db.Read();
         if(Builder)site.ImportImages();
@@ -149,7 +150,7 @@ public partial class Home{
     IEnumerable<ImageAsset> Gallery => pending.Concat(site.Images(CurrentFolder)).Where(a=>!removedImages.Contains(a.Id));
     string? OtherUsage(string id){
         foreach(var sheet in site.Pages){
-            if(sheet.Rows.SelectMany(row=>row).Any(b=>b!=editing && (b.Url==id || b.Hero?.Portrait==id)))
+            if(sheet.Rows.SelectMany(row=>row).Any(b=>b!=editing && (b.Url==id || b.Hero?.Portrait==id || b.Photos?.Any(photo=>photo.Id==id)==true)))
                 return $"page “{sheet.Title}”";
         }
         if(site.Projects.Find(p=>p.Cover==id) is {} project)return $"project “{project.Name}”";
@@ -159,9 +160,14 @@ public partial class Home{
         }
         return site.Image==id?"the site logo":null;
     }
+    void RequestBannerDeletion(ImageAsset asset)=>confirmImage=asset;
     void DeleteImage(ImageAsset asset){
         if(uploading || OtherUsage(asset.Id)!=null)return;
         if(!pending.Remove(asset))removedImages.Add(asset.Id);
+        if(modal=="Banner"){
+            ChooseImage(url==asset.Id?"":url);
+            return;
+        }
         ChooseImage(editing!.Url==asset.Id || removedImages.Contains(editing.Url) ? "" : editing.Url);
     }
     string SelectedSource => pending.Find(b=>b.Id==url)?.Source ?? site.ImageSource(url);
@@ -255,7 +261,7 @@ public partial class Home{
                     error="Enter a height from 1 to 4000 pixels or leave it blank for automatic height.";return;
                 }
                 if(modal is "Banner" or "Image"){
-                    if(uploading || (url=="" ? modal=="Image" : !Valid(url) && !Gallery.Any(b=>b.Id==url))){
+                    if(uploading || removedImages.Contains(url) || (url=="" ? modal=="Image" : !Valid(url) && !Gallery.Any(b=>b.Id==url))){
                         error="Select an image or enter an HTTPS URL.";return;
                     }
                     site.Library.RemoveAll(a=>removedImages.Contains(a.Id));
@@ -297,6 +303,7 @@ public partial class Home{
     }
     void Edit(Block b,int col){
 
+        if(b.Kind==PizzaPricing.Part){managing=Shop.Food;return;}
         if(b.Kind=="Projects"){projectsOpen=true;return;}
         if(b.Kind is "Divider" or "Spacer")return;
         if(b.Kind=="Contact")contact=(b.Contact??new ContactContent()) with {};

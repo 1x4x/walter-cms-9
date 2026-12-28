@@ -1,6 +1,6 @@
 <details class="food-options">
     <summary>Ingredient prices (@Catalog.IngredientPrices.Count)</summary>
-    <p>Set the charge for one extra portion and the credit for leaving it out. Prices include VAT. Saved extras are available on all dishes. Unlisted ingredients can be removed for free.</p>
+    <p>Set the charge for one extra portion and the credit for leaving it out. Prices include VAT. The add price also applies to toppings in Compose Pizza. Saved extras are available on all dishes. Unlisted ingredients can be removed for free.</p>
     <form @onsubmit="Save" @onsubmit:preventDefault>
         <label for="ingredient-name">Ingredient</label>
         <input id="ingredient-name" list="food-names" placeholder="Choose or enter a name" required maxlength="120" @bind="name" @bind:after="Load"/>

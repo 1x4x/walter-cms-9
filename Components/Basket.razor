@@ -30,7 +30,7 @@
                 @if(Kind==Shop.Catering || Kind==Shop.Food && portions.All(l=>l.Changes==null)){<IngredientTags Text="@item.Ingredients"/>}
                 <small>@(portions.Any(l=>l.Changes!=null)?"Base price":qty+" ×") <PriceTag Item="item" Currency="@Catalog.Currency" PriceChanged="Reprice"/></small>
             </div>
-            @if(!checkout){
+            @if(!checkout && item.Id!=PizzaPricing.CustomId){
                 <div class="qty">
                     <button aria-label="Decrease quantity" disabled="@(qty<=1)" @onclick="()=>Change(item,-1)">−</button>
                     <input type="number" min="1" max="99" step="1" inputmode="numeric" aria-label="Quantity for @item.Name" value="@qty" @onchange="e=>SetQuantity(item,e)" @key="(item.Id,reset)"/>
@@ -46,6 +46,13 @@
                             <div class="food-changes">
                                 <strong>@portion.Quantity × @Money(portion.Price)</strong>
                                 @(portion.Changes??"Standard")
+                                @if(!checkout && item.Id==PizzaPricing.CustomId){
+                                    <div class="qty">
+                                        <button aria-label="Remove one @portion.Changes" @onclick="()=>AdjustPizza(item,portion,-1)">−</button>
+                                        <span>@portion.Quantity</span>
+                                        <button aria-label="Add one @portion.Changes" disabled="@(qty>=99)" @onclick="()=>AdjustPizza(item,portion,1)">+</button>
+                                    </div>
+                                }
                                 @if(portion.Note!=null){<div class="food-note">@portion.Note</div>}
                             </div>
                         }
@@ -53,7 +60,7 @@
                     @if(!checkout){
                         <FoodOptions Item="item" Catalog="Catalog" Choices="cart.Choices[item.Id]" Changed="Edited"/>
                     }
-                    @if(portions.Any(l=>l.Price<=0)){<p role="alert" class="danger">Removal credits must be less than the dish price. Restore an ingredient to continue.</p>}
+                    @if(portions.Any(l=>l.Price<=0)){<p role="alert" class="danger">Choose a different size or ingredients. Every dish must cost more than zero.</p>}
                 </div>
             }
         </div>
@@ -100,7 +107,7 @@
     DeliveryAddress address=new();
     bool open,checkout,busy;
     string error="",number="";
-    List<Product> Items=>Catalog.Products.Where(p=>cart.Quantities.GetValueOrDefault(p.Id)>0).ToList();
+    List<Product> Items=>Site.BasketProducts(Kind).Where(p=>cart.Quantities.GetValueOrDefault(p.Id)>0).ToList();
     string Money(decimal amt)=>amt.ToString("0.00")+" "+Catalog.Currency;
     protected override async Task OnAfterRenderAsync(bool firstRender){
         if(!firstRender||Preview)return;
@@ -114,6 +121,18 @@
                     var choices=cart.Choices.GetValueOrDefault(item.Id);
                     if(choices==null || choices.Count!=cart.Quantities[item.Id] || choices.Any(c=>c==null || !c.Valid(item,Catalog))){
                         if(choices!=null)resetOptions=true;
+                        if(item.Id==PizzaPricing.CustomId){
+                            var valid=choices?.Take(cart.Quantities[item.Id]).Where(c=>c!=null && c.Valid(item,Catalog)).ToList();
+                            if(valid is {Count:>0}){
+                                cart.Choices[item.Id]=valid;
+                                cart.Quantities[item.Id]=valid.Count;
+                            }else{
+                                cart.Quantities.Remove(item.Id);
+                                cart.Choices.Remove(item.Id);
+                            }
+                            resetOptions=true;
+                            continue;
+                        }
                         cart.Choices[item.Id]=Enumerable.Range(0,cart.Quantities[item.Id]).Select(i=>{
                             var old=choices?.ElementAtOrDefault(i);
                             if(old!=null && old.Valid(item,Catalog))return old;
@@ -156,7 +175,27 @@
         }
         await Change(item,quantity-cart.Quantities[item.Id]);
     }
-    async Task Change(Product p,int delta){
+    public async Task<bool> AddPizza(FoodChoice choice){
+        if(busy || Kind!=Shop.Food || Catalog.Pizza.BaseProduct() is not {} pizza || !choice.Valid(pizza,Catalog))return false;
+        Show();
+        if(cart.Quantities.GetValueOrDefault(pizza.Id)>=99){error="Maximum 99 pizzas.";return false;}
+        await Change(pizza,1,choice);
+        return true;
+    }
+    async Task AdjustPizza(Product item,OrderLine portion,int delta){
+        var choices=cart.Choices[item.Id];
+        var basis=OrderLine.From(item,1,Catalog,Kind,DateTimeOffset.UtcNow);
+        var match=choices.Find(c=>c.Customize(basis,Catalog)==(portion with {Quantity=1}));
+        if(match==null)return;
+        if(delta>0){await AddPizza(match.Copy());return;}
+        choices.Remove(match);
+        if(choices.Count==0){
+            cart.Choices.Remove(item.Id);
+            cart.Quantities.Remove(item.Id);
+        }else cart.Quantities[item.Id]=choices.Count;
+        await Edited();
+    }
+    async Task Change(Product p,int delta,FoodChoice? pizza=null){
         int qty=cart.Quantities.GetValueOrDefault(p.Id)+delta;
         if(qty>99){error="Maximum 99 per product.";return;}
         if(qty<=0)cart.Quantities.Remove(p.Id);else cart.Quantities[p.Id]=qty;
@@ -164,7 +203,9 @@
             if(qty<=0)cart.Choices.Remove(p.Id);
             else{
                 if(!cart.Choices.TryGetValue(p.Id,out var options))cart.Choices[p.Id]=options=[];
-                while(options.Count<qty)options.Add(new FoodChoice());
+                while(options.Count<qty){
+                    options.Add(pizza??new FoodChoice());
+                }
                 if(options.Count>qty)options.RemoveRange(qty,options.Count-qty);
             }
         }

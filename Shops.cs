@@ -13,6 +13,7 @@ public static class Shops
 }
 public class Catalog
 {
+    public PizzaPricing Pizza {get;set;}=new();
     public List<IngredientPrice> IngredientPrices {get;set;}=[];
     public Dictionary<string,string> CategoryNotes {get;set;}=[];
     public List<Product> Products {get;set;}=[];

@@ -1,0 +1,39 @@
+@if(HasSizes){
+    <label>Pizza size</label>
+    <div class="food-picks" role="group" aria-label="Pizza size">
+        @foreach(var size in Enum.GetValues<PizzaSize>().Where(s=>Catalog.Pizza.Available(Item,s))){
+            var amount=Catalog.Pizza.Adjustment(size);
+            <button type="button" aria-pressed="@(Choice.Size==size?"true":"false")" @onclick="()=>Select(size)">
+                @PizzaPricing.Label(size)
+                @if(size!=PizzaSize.Standard){<span>@amount.ToString("+0.##;-0.##;0") @Catalog.Currency</span>}
+            </button>
+        }
+    </div>
+}
+@if(Catalog.IngredientPrices.Count>0){
+    <label>@(Item.Id==PizzaPricing.CustomId?"Choose your toppings":"Add extras")</label>
+    <div class="food-picks">
+        @foreach(var row in Catalog.IngredientPrices.OrderBy(p=>p.Name)){
+            var selected=Choice.Added.Contains(row.Name);
+            <button type="button" aria-pressed="@(selected?"true":"false")" disabled="@(!selected && Choice.Added.Count>=50)" @onclick="()=>Toggle(row.Name)">@(selected?"✓":"+") @row.Name · @row.Add.ToString("0.##") @Catalog.Currency</button>
+        }
+    </div>
+}
+@code {
+    [Parameter,EditorRequired] public Catalog Catalog {get;set;}=default!;
+    [Parameter,EditorRequired] public Product Item {get;set;}=default!;
+    [Parameter,EditorRequired] public FoodChoice Choice {get;set;}=default!;
+    [Parameter] public EventCallback Changed {get;set;}
+    bool HasSizes=>Item.OffersSizes() && (Catalog.Pizza.ChildrenDiscount!=null || Catalog.Pizza.FamilyExtra!=null);
+    Task Select(PizzaSize size){
+        Choice.Size=size;
+        return Changed.InvokeAsync();
+    }
+    Task Toggle(string name){
+        if(!Choice.Added.Remove(name)){
+            Choice.Removed.RemoveAll(n=>n.Equals(name,StringComparison.OrdinalIgnoreCase));
+            Choice.Added.Add(name);
+        }
+        return Changed.InvokeAsync();
+    }
+}

@@ -8,6 +8,7 @@ public sealed record Product : System.Text.Json.Serialization.IJsonOnDeserialize
     public Guid Id {get;init;}=Guid.NewGuid();
     public string Name {get;set;}="";
     public string Description {get;set;}="";
+    public bool? PizzaSizes {get;set;}
     public string Ingredients {get;set;}="";
     public string Category {get;set;}="";
     public string Cover {get;set;}="";
@@ -142,14 +143,17 @@ public sealed class OrderStore(IWebHostEnvironment env,Store store,IConfiguratio
         var now=DateTimeOffset.UtcNow;
         var lines=new List<OrderLine>();
         foreach(var (key,qty) in basket){
-            var product=site.Products.Find(p=>p.Id==key);
-            if(product==null || !product.Matches(displayed.Products.Find(p=>p.Id==key)) || product.Price<=0)
+            bool custom=shop==Shop.Food && key==PizzaPricing.CustomId;
+            if(custom && (!saved.HasComposer() || site.IngredientPrices.Count==0 || choices?.GetValueOrDefault(key)==null))
+                throw new InvalidOperationException(changed);
+            var product=custom?site.Pizza.BaseProduct():site.Products.Find(p=>p.Id==key);
+            if(product==null || !product.Matches(custom?displayed.Pizza.BaseProduct():displayed.Products.Find(p=>p.Id==key)) || product.Price<=0)
                 throw new InvalidOperationException(changed);
             var selections=choices?.GetValueOrDefault(key);
             var priced=OrderLine.Build(product,qty,site,shop,now,selections);
             if(!priced.SequenceEqual(OrderLine.Build(product,qty,displayed,shop,now,selections)))
                 throw new InvalidOperationException(changed);
-            if(priced.Any(l=>l.Price<=0))throw new InvalidOperationException("Ingredient credits must be less than the dish price.");
+            if(priced.Any(l=>l.Price<=0))throw new InvalidOperationException("Choose a different size or ingredients. Every dish must cost more than zero.");
             var line=priced[0];
             if(product.PriceAt(now)!=product.PriceAt(quotedAt))
                 throw new InvalidOperationException("A campaign price changed. Review the updated total before checking out again.");

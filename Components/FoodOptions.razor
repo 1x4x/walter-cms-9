@@ -1,9 +1,9 @@
 <details class="food-options">
-    <summary>Customize ingredients &amp; add notes</summary>
+    <summary>@(Item.OffersSizes() && (Catalog.Pizza.FamilyExtra!=null || Catalog.Pizza.ChildrenDiscount!=null)?"Size, ingredients & notes":"Customize ingredients & add notes")</summary>
     @if(Choices.Count>1){
         <label>Customize one portion
             <select @bind="index">
-                @for(int i=0;i<Choices.Count;i++){<option value="@i">@Item.Name · @(i+1) of @Choices.Count</option>}
+                @for(int i=0;i<Choices.Count;i++){<option value="@i">@(Item.Id==PizzaPricing.CustomId?Choices[i].PizzaName:Item.Name) · @(i+1) of @Choices.Count</option>}
             </select>
         </label>
     }
@@ -14,19 +14,11 @@
             @foreach(var name in FoodChoice.Names(Item.Ingredients)){
                 var amount=Catalog.IngredientPrices.Find(p=>p.Name.Equals(name,StringComparison.OrdinalIgnoreCase))?.Remove??0;
                 var selected=Choice.Removed.Contains(name);
-                <button aria-pressed="@(selected?"true":"false")" @onclick="()=>Toggle(name,false)">@(selected?"✓":"−") @name @(amount>0?$"−{amount:0.##} {Catalog.Currency}":"")</button>
+                <button aria-pressed="@(selected?"true":"false")" @onclick="()=>Toggle(name)">@(selected?"✓":"−") @name @(amount>0?$"−{amount:0.##} {Catalog.Currency}":"")</button>
             }
             </div>
         }
-        @if(Catalog.IngredientPrices.Count>0){
-            <label>Add extras</label>
-            <div class="food-picks">
-            @foreach(var row in Catalog.IngredientPrices.OrderBy(p=>p.Name)){
-                var selected=Choice.Added.Contains(row.Name);
-                <button aria-pressed="@(selected?"true":"false")" disabled="@(!selected && Choice.Added.Count>=50)" @onclick="()=>Toggle(row.Name,true)">@(selected?"✓":"+") @row.Name · @row.Add.ToString("0.##") @Catalog.Currency</button>
-            }
-            </div>
-        }
+        <FoodExtras Item="Item" Catalog="Catalog" Choice="Choice" Changed="Notify"/>
         <label>Allergies or special requests
             <textarea maxlength="500" rows="2" placeholder="For example, extra dressing" @bind="Choice.Note" @bind:event="oninput" @bind:after="Notify"></textarea>
         </label>
@@ -42,10 +34,10 @@
     FoodChoice Choice=>Choices[index];
     protected override void OnParametersSet()=>index=Math.Min(index,Choices.Count-1);
     Task Notify()=>Changed.InvokeAsync();
-    async Task Toggle(string name,bool extra){
-        var list=extra?Choice.Added:Choice.Removed;
+    async Task Toggle(string name){
+        var list=Choice.Removed;
         if(!list.Remove(name)){
-            (extra?Choice.Removed:Choice.Added).RemoveAll(n=>n.Equals(name,StringComparison.OrdinalIgnoreCase));
+            Choice.Added.RemoveAll(n=>n.Equals(name,StringComparison.OrdinalIgnoreCase));
             list.Add(name);
         }
         await Notify();

@@ -1,0 +1,43 @@
+<div class="portfolio pizza-compose" @onclick:stopPropagation>
+    <h2>Compose Pizza</h2>
+    @if(Editing){
+        <button class="choose-products" @onclick="Manage">Manage pizza &amp; ingredient prices</button>
+    }
+    @if(Catalog.Pizza.BaseProduct() is {} item && Catalog.IngredientPrices.Count>0){
+        var line=choice.Customize(OrderLine.From(item,1,Catalog,Shop.Food,DateTimeOffset.UtcNow),Catalog);
+        <div class="pizza-panel">
+            <label>Name your pizza
+                <input maxlength="60" placeholder="My signature pizza" @bind="choice.PizzaName" @bind:event="oninput"/>
+            </label>
+            <small>Pizza base · @item.Price.ToString("0.00") @Catalog.Currency</small>
+            <FoodExtras Item="item" Catalog="Catalog" Choice="choice" Changed="StateHasChanged"/>
+            <footer>
+                <strong aria-live="polite">@line.Price.ToString("0.00") @Catalog.Currency</strong>
+                <button class="primary" disabled="@(Editing || busy || line.Price<=0 || !choice.Valid(item,Catalog))" @onclick="Submit">Add to Food basket</button>
+            </footer>
+            @if(line.Price<=0){<p role="alert">Choose a different size or add toppings to bring the price above zero.</p>}
+        </div>
+    }else{
+        <p>@(Editing?"Set a custom pizza base price and at least one ingredient price in Food Products.":"Custom pizzas are currently unavailable.")</p>
+    }
+</div>
+@code {
+    [Parameter,EditorRequired] public Catalog Catalog {get;set;}=default!;
+    [Parameter] public bool Editing {get;set;}
+    [Parameter] public EventCallback Manage {get;set;}
+    [Parameter,EditorRequired] public Func<FoodChoice,Task<bool>> Add {get;set;}=default!;
+    FoodChoice choice=new();
+    bool busy;
+    protected override void OnParametersSet(){
+        if(!Editing)return;
+        choice.Added.RemoveAll(name=>!Catalog.IngredientPrices.Any(p=>p.Name==name));
+        if(Catalog.Pizza.BaseProduct() is {} item && !Catalog.Pizza.Available(item,choice.Size))
+            choice.Size=PizzaSize.Standard;
+    }
+    async Task Submit(){
+        if(busy || Editing)return;
+        busy=true;
+        try{if(await Add(choice.Copy()))choice=new();}
+        finally{busy=false;}
+    }
+}
